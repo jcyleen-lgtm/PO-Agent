@@ -12,6 +12,11 @@ async def forecast_run():
     return await svc.forecast_run()
 
 
+@router.get('/api/forecast/status')
+async def forecast_status():
+    return await svc.forecast_status()
+
+
 @router.get('/api/forecast/results')
 async def forecast_results(limit: int = 200, sort: str = 'volume', fields: str = 'full'):
     return await svc.forecast_results(limit, sort, fields)

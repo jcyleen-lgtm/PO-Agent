@@ -11,6 +11,8 @@ from src.core.database import get_engine
 from src.core.config import INCLUDE_HERO_SKUS
 from src.core.ddl import ensure_food_tables, ensure_hero_table
 from src.core.state import forecast_cache, master_sku
+from src.core.uploads import check_file, unreadable, upload_error
+from src.repositories import app_state
 from src.parsers.sku_lists import _hero_columns, _norm_name, is_food, read_sku_name_sheet
 from src.repositories import (hero as hero_repo, inventory as stock_repo, products as product_repo,
                               purchase_orders as po_repo, sales as sales_repo)
@@ -24,17 +26,15 @@ async def upload_hero_sku(filename: str, content: bytes):
     Every SKU on it is analysed by Stockwise, on top of the Pareto 80% set. Replaces the stored list.
     Codes are matched to Accurate SKUs: exact, else ignoring dots (299028001 = 299.028.001);
     a bundle 'A+B' becomes its component SKUs."""
-    if not filename.lower().endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "File harus .xls atau .xlsx")
-    ext = os.path.splitext(filename)[1].lower()
+    ext = check_file(filename, content, what="Hero SKU List")
     try:
         raw = pd.read_excel(io.BytesIO(content), header=None, dtype=str, engine="xlrd" if ext == ".xls" else "openpyxl")
     except Exception as e:
-        raise HTTPException(400, f"Gagal membaca file: {e}")
+        raise unreadable(filename, e)
     cols = _hero_columns(raw)
     if not cols:
-        raise HTTPException(400, "Kolom SKU tidak ditemukan. Baris judul harus berisi 'SKU' (atau 'MASTER SKU'); "
-                                 "kolom lain opsional: PRODUK, GROUP, STATUS.")
+        raise upload_error("missing_column", "No 'SKU' column header found in the first 10 rows.",
+                           "Add a header row with SKU (or MASTER SKU); PRODUK, GROUP and STATUS are optional.")
     hdr, c_sku, c_name, c_group, c_status = cols
     val = lambda r, c: (str(r[c]).strip() if c is not None and c < len(r) and pd.notna(r[c]) and str(r[c]).strip() else None)
 
@@ -84,7 +84,8 @@ async def upload_hero_sku(filename: str, content: bytes):
                 saved[sku] = {"sku": sku, "g": val(r, c_group), "st": val(r, c_status), "src": code,
                               "n": val(r, c_name) or prods.get(sku)}
         if not saved:
-            raise HTTPException(400, "Tidak ada SKU yang bisa dicocokkan dengan data produk.")
+            raise upload_error("unknown_sku", "None of the SKU codes match a product in the system.",
+                               "Use Accurate item codes, or upload the Master SKU first.")
         if new_products:
             product_repo.insert_missing(conn, new_products)
         hero_repo.replace_list(conn, list(saved.values()))
@@ -179,21 +180,22 @@ async def bestseller_scope():
 async def upload_master_sku(filename: str, content: bytes):
     """Master SKU list -> products table (the sales ETL resolves names to SKUs from products).
     Kept in the database, not on disk: Vercel's file system is read-only and every instance needs the list."""
-    if not filename.lower().endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "Format file harus .xls atau .xlsx")
+    check_file(filename, content, what="Master SKU")
     try:
         products_by_sku = read_sku_name_sheet(content, filename)
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(400, f"Gagal membaca Master SKU: {e}")
+        raise unreadable(filename, e)
     if not products_by_sku:
-        raise HTTPException(400, "Tidak ada SKU yang terbaca. Format: kolom A = SKU, kolom B = nama produk.")
+        raise upload_error("no_sku_rows", "No SKU codes were read from column A.",
+                           "Put the SKU code in column A and the product name in column B (a header row is optional).")
     try:
         # this instance's in-memory mapping (description -> SKU), used next to the products table
         master_sku.update({n.lower(): k for k, n in products_by_sku.items() if n})
 
         product_repo.upsert_names(list(products_by_sku.items()))
+        app_state.record_upload(get_engine(), "master", f"{len(products_by_sku)} SKU")
 
         return {
             "status": "success",
@@ -202,7 +204,9 @@ async def upload_master_sku(filename: str, content: bytes):
             "message": f"Master SKU berhasil di-upload dan {len(products_by_sku)} SKU disinkronkan ke database.",
         }
     except Exception as e:
-        raise HTTPException(500, f"Gagal memproses Master SKU: {e}")
+        raise upload_error("master_failed", f"The Master SKU list could not be saved ({e}).",
+                           "Try again; if it keeps failing, check the file for merged cells or formulas in columns A–B.",
+                           status=500)
 
 
 async def upload_food_sku(filename: str, content: bytes):
@@ -210,12 +214,11 @@ async def upload_food_sku(filename: str, content: bytes):
     Replaces the stored list, re-tags every product as food or import, and takes food sales OUT of the
     system: they are moved to sales_excluded (reason 'food'), so no page, forecast or KPI uses them.
     A product removed from the list gets its archived sales back."""
-    if not filename.lower().endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "File harus .xls atau .xlsx")
+    ext = check_file(filename, content, what="Food SKU List")
     try:
-        df = pd.read_excel(io.BytesIO(content), header=None, dtype=str)
+        df = pd.read_excel(io.BytesIO(content), header=None, dtype=str, engine="xlrd" if ext == ".xls" else "openpyxl")
     except Exception as e:
-        raise HTTPException(400, f"Gagal membaca file: {e}")
+        raise unreadable(filename, e)
 
     entries = {}
     for row in df.itertuples(index=False):
@@ -225,7 +228,8 @@ async def upload_food_sku(filename: str, content: bytes):
             continue
         entries[code] = name
     if not entries:
-        raise HTTPException(400, "Tidak ada SKU di kolom A. Format: kolom A = SKU, kolom B = nama produk.")
+        raise upload_error("no_sku_rows", "No SKU codes were found in column A (codes must start with a digit).",
+                           "Put the SKU code in column A and the product name in column B.")
 
     engine = get_engine()
     with engine.begin() as conn:
@@ -244,6 +248,7 @@ async def upload_food_sku(filename: str, content: bytes):
         archived, restored = move_food_sales(conn, food)
 
     forecast_cache.clear()
+    app_state.record_upload(engine, "food", f"{len(entries)} codes")
     return {
         "status": "success",
         "food_skus_in_file": len(entries),

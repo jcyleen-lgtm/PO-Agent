@@ -1,6 +1,6 @@
 -- Test schema = the tables the app uses, as they exist in production (docs/database.md, 2026-11-03).
 -- Applied by tests/conftest.py to the TEST database only (never production).
-DROP TABLE IF EXISTS hero_skus, food_skus, sales_excluded, forecast_results, master_cogs,
+DROP TABLE IF EXISTS app_state, hero_skus, food_skus, sales_excluded, forecast_results, master_cogs,
                      purchase_orders, stock_snapshots, sales, products CASCADE;
 DROP SEQUENCE IF EXISTS sales_id_seq CASCADE;
 

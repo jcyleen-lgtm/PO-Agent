@@ -13,7 +13,8 @@ from src.core.ddl import ensure_po_columns
 from src.core.state import master_sku
 from src.parsers.name_match import group_skus, norm_name
 from src.parsers.po_master import _is_po_master, _parse_po_master, map_po_columns
-from src.repositories import products as product_repo, purchase_orders as po_repo
+from src.repositories import app_state, products as product_repo, purchase_orders as po_repo
+from src.core.uploads import check_file, unreadable, upload_error
 from src.repositories.purchase_orders import _import_po_master
 from src.services.inventory_service import _stockout_rate
 import replenishment as rp
@@ -26,23 +27,28 @@ async def po_upload(filename: str, content: bytes):
     Expected columns: SKU | Product Name | Qty Ordered | Supplier (optional) | Order Date (optional) | Expected Date (optional)
     Atau minimal: product_name + qty_ordered (akan di-lookup SKU dari master/products).
     """
-    if not filename.endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "Format harus .xls/.xlsx")
-    tmp = os.path.join(UPLOAD_DIR, f"po_{uuid.uuid4().hex[:8]}{os.path.splitext(filename)[1]}")
+    check_file(filename, content, allowed=(".xls", ".xlsx", ".csv"), what="Purchase Orders")
+    tmp = os.path.join(UPLOAD_DIR, f"po_{uuid.uuid4().hex[:8]}{os.path.splitext(filename)[1].lower()}")
     with open(tmp, "wb") as f:
         f.write(content)
     try:
         ext = os.path.splitext(tmp)[1].lower()
-        df = pd.read_excel(tmp, engine="xlrd" if ext == ".xls" else "openpyxl")
+        try:
+            df = (pd.read_csv(tmp, sep=None, engine="python") if ext == ".csv"
+                  else pd.read_excel(tmp, engine="xlrd" if ext == ".xls" else "openpyxl"))
+        except Exception as e:
+            raise unreadable(filename, e)
         df.columns = [str(c).strip() for c in df.columns]
 
         # Purchasing team's PO master sheet (history + ongoing, with receipts): dedicated importer
         if _is_po_master(df.columns):
             lines, warnings = _parse_po_master(df)
             if not lines:
-                raise HTTPException(400, "Tidak ada baris PO yang valid di file.")
+                raise upload_error("no_rows", "No valid PO lines in the file (PO Number, Item and QTY are empty).",
+                                   "Check that the sheet is the purchasing Master List with data under the header row.")
             res = _import_po_master(lines, warnings, filename)
             os.remove(tmp)
+            app_state.record_upload(get_engine(), "po", filename)
             return res
 
         # Column mapping: exact aliases first, then keyword rules in a fixed priority order.
@@ -51,7 +57,9 @@ async def po_upload(filename: str, content: bytes):
         df = df.rename(columns=col_map)
 
         if "qty_ordered" not in df.columns:
-            raise HTTPException(400, f"Kolom qty tidak ditemukan. Kolom di file: {list(map(str, col_map.keys()) or df.columns)}")
+            raise upload_error("missing_column", "No quantity column found (expected QTY / Qty Ordered / Quantity).",
+                               "Use the purchasing Master List (PO Number, PO date, Item, QTY, Received, ETA).",
+                               details=[f"Columns in the file: {', '.join(map(str, df.columns))}"])
 
         df["qty_ordered"] = pd.to_numeric(df["qty_ordered"], errors="coerce").fillna(0).astype(int)
         for dc in ("order_date", "expected_date"):
@@ -64,7 +72,8 @@ async def po_upload(filename: str, content: bytes):
         df = df[df["qty_ordered"] > 0].copy()
 
         if df.empty:
-            raise HTTPException(400, "Tidak ada data PO valid (qty > 0)")
+            raise upload_error("no_rows", "No PO line has a quantity above 0.",
+                               "Fill the QTY column with numbers and upload again.")
 
         # Resolve SKU: from sku column, products table, or master_sku fallback
         engine = get_engine()
@@ -116,7 +125,9 @@ async def po_upload(filename: str, content: bytes):
                 unmatched.append(pname)
 
         if not resolved:
-            raise HTTPException(400, f"Tidak ada produk yang bisa di-match. Unmatched: {unmatched[:10]}")
+            raise upload_error("unknown_sku", "None of the items in the file match a product code in the system.",
+                               "Use Accurate item codes (e.g. 299.042.29.001) in the Item column, or upload the Master SKU first.",
+                               details=unmatched[:10])
 
         # Insert into purchase_orders — mark old pending as cancelled, then insert new
         po_repo.replace_open_lines(
@@ -127,6 +138,7 @@ async def po_upload(filename: str, content: bytes):
               po["status"]) for po in resolved])
 
         os.remove(tmp)
+        app_state.record_upload(get_engine(), "po", filename)
         return {
             "status": "success",
             "message": f"{len(resolved)} PO berhasil dimuat",
@@ -142,7 +154,8 @@ async def po_upload(filename: str, content: bytes):
     except Exception as e:
         if os.path.exists(tmp):
             os.remove(tmp)
-        raise HTTPException(500, f"Gagal parse PO: {e}")
+        raise upload_error("po_failed", f"The PO file could not be processed ({e}).",
+                           "Check the file is the purchasing Master List and try again.", status=500)
 
 
 async def po_list(status: str = "open"):

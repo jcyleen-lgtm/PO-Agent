@@ -9,7 +9,7 @@ from forecast import run_forecast, save_forecast_to_db
 from src.core.logging import get_logger
 from src.core.database import get_engine
 from src.core.state import forecast_cache
-from src.repositories import forecast as forecast_repo
+from src.repositories import app_state, forecast as forecast_repo
 from src.repositories.forecast import load_forecast_from_db
 import replenishment as rp
 
@@ -50,19 +50,47 @@ def _after_save(engine, result):
         forecast_cache["light_calc_at"] = stamp
 
 
-def _run_auto_forecast(engine):
-    """Internal: run forecast + save to DB + cache. Called after ETL and on-demand."""
+def _refresh_locked(engine):
+    """Run + save the forecast while holding the shared refresh lock (one refresh at a time across all
+    instances). The forecast itself (run_forecast / save_forecast_to_db) is unchanged.
+    Returns the run result; raises RuntimeError('running') when another refresh holds the lock."""
+    if not app_state.try_lock(engine):
+        raise RuntimeError("running")
+    error = None
     try:
         result = run_forecast(engine, forecast_periods=12)
+        if "error" in result:
+            error = result["error"]
+            return result
+        result["_saved"] = save_forecast_to_db(engine, result)
+        _after_save(engine, result)
+        return result
+    except Exception as e:
+        error = f"{type(e).__name__}: {e}"
+        raise
+    finally:
+        app_state.release(engine, error)
+
+
+def _run_auto_forecast(engine):
+    """Internal: run forecast + save to DB + cache after a sales import. Skipped (not queued) when a
+    refresh is already running; a failure is recorded so the Data page shows 'Refresh failed'."""
+    try:
+        result = _refresh_locked(engine)
         if "error" not in result:
-            saved = save_forecast_to_db(engine, result)
-            _after_save(engine, result)
-            log.info(f"{result['summary']['total_skus_forecasted']} SKUs forecasted, saved={saved}")
-        else:
-            log.warning(f"skipped: {result['error']}")
+            log.info(f"{result['summary']['total_skus_forecasted']} SKUs forecasted, saved={result['_saved']}")
+            return "done"
+        log.warning(f"skipped: {result['error']}")
+        return "failed"
+    except RuntimeError as e:
+        if str(e) != "running":
+            raise
+        log.warning("skipped: another forecast refresh is running")
+        return "skipped_running"
     except Exception as e:
         log.warning(f"error: {e}")
         traceback.print_exc()
+        return "failed"
 
 
 def get_forecast_light(engine):
@@ -194,12 +222,59 @@ def get_latest_forecast(engine, compute_if_missing=True):
 async def forecast_run():
     """On-demand forecast refresh. Also called automatically after ETL."""
     engine = get_engine()
-    result = run_forecast(engine, forecast_periods=12)
+    try:
+        result = _refresh_locked(engine)
+    except RuntimeError as e:
+        if str(e) != "running":
+            raise
+        raise HTTPException(409, detail={
+            "code": "refresh_running", "message": "A forecast refresh is already running.",
+            "fix": "Wait until it finishes; the status on the Data page updates by itself."})
     if "error" in result:
-        raise HTTPException(400, result["error"])
-    saved = save_forecast_to_db(engine, result)
-    _after_save(engine, result)
-    return {"status": "success", "summary": result["summary"], "saved_to_db": saved}
+        raise HTTPException(400, detail={"code": "refresh_failed", "message": result["error"],
+                                         "fix": "Upload sales data first, then refresh again."})
+    return {"status": "success", "summary": result["summary"], "saved_to_db": result["_saved"],
+            "refreshed_at": _db_stamp(engine)}
+
+
+LABELS = {"sales": "Sales Data", "food": "Food SKU List", "master": "Master SKU", "stock": "Stock Snapshot",
+          "po": "Purchase Orders"}
+
+
+async def forecast_status():
+    """Data page: is the forecast in line with the uploaded data?
+    state: running | failed | never | outdated | up_to_date.
+    'outdated' = Sales / Food list / Master SKU uploaded after the last saved forecast."""
+    engine = get_engine()
+    with engine.begin() as conn:
+        st = app_state.read_all(conn)
+        last = forecast_repo.max_calculated_at(conn)
+        n = forecast_repo.count_rows(conn)
+    iso = lambda d: d.isoformat() if d else None
+    uploads = {k.split(":", 1)[1]: v for k, v in st.items() if k.startswith("upload:") and v["at"]}
+    changed = sorted(([k, v["at"]] for k, v in uploads.items()
+                      if k in app_state.FORECAST_INPUTS and (last is None or v["at"] > last)),
+                     key=lambda x: x[1])
+    run, fail = st.get("forecast:running"), st.get("forecast:failed")
+    failed = bool(fail and fail["at"] and (last is None or fail["at"] > last))
+    if run and run["live"]:
+        state = "running"
+    elif failed:
+        state = "failed"
+    elif not n:
+        state = "never"
+    elif changed:
+        state = "outdated"
+    else:
+        state = "up_to_date"
+    return {
+        "state": state, "last_refresh": iso(last), "forecast_skus": n,
+        "running_since": iso(run["at"]) if run and run["live"] else None,
+        "failed_at": iso(fail["at"]) if failed else None, "error": fail["note"] if failed else None,
+        "changed_since": [{"kind": k, "label": LABELS.get(k, k), "at": iso(a)} for k, a in changed],
+        "uploads": {k: {"label": LABELS.get(k, k), "at": iso(v["at"]), "note": v["note"]} for k, v in uploads.items()},
+        "inputs": list(app_state.FORECAST_INPUTS),
+    }
 
 
 async def forecast_results(limit: int = 200, sort: str = "volume", fields: str = "full"):

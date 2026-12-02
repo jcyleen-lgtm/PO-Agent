@@ -26,7 +26,9 @@ def read_sku_name_sheet(content: bytes, filename: str):
     ext = os.path.splitext(filename)[1].lower()
     raw = pd.read_excel(io.BytesIO(content), header=None, dtype=str, engine="xlrd" if ext == ".xls" else "openpyxl")
     if raw.empty or raw.shape[1] < 2:
-        raise HTTPException(400, "File harus punya minimal 2 kolom: kolom A = SKU, kolom B = nama produk.")
+        from src.core.uploads import upload_error
+        raise upload_error("missing_column", "The file needs at least 2 columns: A = SKU, B = product name.",
+                           "Add the product name in column B next to each SKU.")
     head = [str(x).strip().lower() for x in raw.iloc[0].tolist()]
     sku_i, name_i, start = 0, 1, 0
     if any("sku" in h or "item no" in h or "kode" in h for h in head):

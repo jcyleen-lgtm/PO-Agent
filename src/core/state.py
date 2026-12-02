@@ -26,6 +26,8 @@ forecast_cache: dict = {}    # "latest" (full forecast), "light" (dashboard fiel
 def reset_runtime_state():
     """Forget every per-process cache (used by tests after the schema is rebuilt)."""
     from src.core import ddl
+    from src.repositories import app_state
     processed_cache.clear()
     forecast_cache.clear()
     ddl.reset()
+    app_state.reset()

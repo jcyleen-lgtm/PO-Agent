@@ -16,7 +16,8 @@ from src.core.ddl import ensure_sales_excluded
 from src.core.state import forecast_cache, master_sku, processed_cache
 from src.parsers.name_match import group_skus
 from src.parsers.sku_lists import is_food
-from src.repositories import products as product_repo
+from src.repositories import app_state, products as product_repo
+from src.core.uploads import XLS_MAX_ROWS, check_file, unreadable, upload_error
 from src.repositories.products import load_food_rules
 from src.services.forecast_service import _run_auto_forecast
 
@@ -24,9 +25,33 @@ from src.services.forecast_service import _run_auto_forecast
 log = get_logger("etl")
 
 
+# etl.py error text (Indonesian, kept unchanged there) -> code + advice shown on the Data page.
+_ETL_ERRORS = [
+    ("terpotong", "truncated_xls",
+     f"The .xls file stops at exactly {XLS_MAX_ROWS:,} rows: Accurate cut the report, so items are missing.",
+     "Export a shorter period (one quarter per file), or export as .xlsx."),
+    ("Invoice Date", "missing_column",
+     "Column 'Invoice Date' was not found. This does not look like the Accurate 'Sales by Item Detail' report.",
+     "In Accurate open Reports → Sales by Item Detail and export it without editing the header rows."),
+    ("Quantity", "missing_column",
+     "Column 'Quantity' was not found in the header row.",
+     "Export 'Sales by Item Detail' again with the Quantity column switched on."),
+    ("Gagal membaca", "unreadable_file",
+     "The file could not be read as Excel.",
+     "Open it in Excel to check it is not damaged or password protected, save as .xlsx and upload again."),
+]
+
+
+def _etl_error(errors):
+    text_ = " ".join(map(str, errors))
+    for key, code, msg, fix in _ETL_ERRORS:
+        if key in text_:
+            return upload_error(code, msg, fix, details=errors)
+    return upload_error("invalid_sales_file", text_, "Check that the file is the Accurate 'Sales by Item Detail' export.")
+
+
 async def etl_upload(filename: str, content: bytes):
-    if not filename.endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "Format file harus .xls atau .xlsx")
+    check_file(filename, content, what="Sales Data")
     file_id = str(uuid.uuid4())[:8]
     ext = os.path.splitext(filename)[1]
     save_path = os.path.join(UPLOAD_DIR, f"{file_id}{ext}")
@@ -40,8 +65,12 @@ async def etl_upload(filename: str, content: bytes):
     result = clean_sales_data(save_path, master_sku=master_sku, db_product_lookup=db_lookup)
     if result["errors"]:
         os.remove(save_path)
-        raise HTTPException(400, detail={"errors": result["errors"]})
+        raise _etl_error(result["errors"])
     df = result["df"]
+    if df is None or df.empty:
+        os.remove(save_path)
+        raise upload_error("no_rows", "No sales rows were found in the file (only headers or totals).",
+                           "Check the period selected in Accurate before exporting; it may have no transactions.")
     processed_cache[file_id] = {
         "df": df, "filepath": save_path,
         "filename": filename, "created_at": datetime.now().isoformat(),
@@ -76,7 +105,9 @@ def _file_range(df):
 
 async def etl_confirm(file_id: str):
     if file_id not in processed_cache:
-        raise HTTPException(404, "Data tidak ditemukan. Upload ulang.")
+        raise upload_error("preview_expired", "This preview is no longer on the server (it was restarted or the "
+                           "request reached another server instance).", "Upload the same file again and confirm right away.",
+                           status=404)
     cached = processed_cache[file_id]
     df = cached["df"]
     try:
@@ -142,8 +173,9 @@ async def etl_confirm(file_id: str):
             os.remove(cached["filepath"])
         del processed_cache[file_id]
 
+        app_state.record_upload(engine, "sales", f"{d1} – {d2}" if d1 else None)
         # ── AUTO-FORECAST after ETL ──
-        _run_auto_forecast(engine)
+        fc_status = _run_auto_forecast(engine)
 
         return {
             "status": "success",
@@ -155,43 +187,75 @@ async def etl_confirm(file_id: str):
             "food_products_tagged": food_tagged,
             "database": {"products": row[0], "sales": row[1],
                          "date_range": f"{row[2]} s/d {row[3]}", "unique_skus": row[4]},
-            "forecast_status": "auto-run complete" if "latest" in forecast_cache else "skipped",
+            "forecast_status": {"done": "auto-run complete", "skipped_running": "skipped: another refresh is running",
+                                "failed": "failed: run Refresh forecast"}.get(fc_status, fc_status),
         }
     except Exception as e:
         raise HTTPException(500, f"Gagal memuat data: {str(e)}")
 
 
+def _parse_id_qty(val):
+    """Indonesian number format from Accurate: "312.507,92" -> 312507. Blank / "-" = 0.
+    Returns None for text that is not a number (the row is reported, never silently read as 0)."""
+    if pd.isna(val):
+        return 0
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return int(val)          # a real number cell (.xlsx): no thousand separators to strip
+    s_ = str(val).strip()
+    if s_ in ("", "-"):
+        return 0
+    s_ = s_.replace(".", "").replace(",", ".")
+    try:
+        return int(float(s_))
+    except ValueError:
+        return None
+
+
 async def stock_upload(filename: str, content: bytes, report_date: str = None):
     """report_date = the date of the stock report (YYYY-MM-DD). Defaults to today when not given.
-    The upload time is kept separately in created_at."""
+    The upload time is kept separately in created_at.
+    Layout (Accurate stock report): column A = item code, B = item name, C = quantity. The file REPLACES the
+    snapshot of that date, so it is checked first: a wrong file must not turn every SKU into 0 stock."""
     try:
         snap_day = date.fromisoformat(report_date) if report_date else date.today()
     except ValueError:
-        raise HTTPException(400, "report_date harus format YYYY-MM-DD")
+        raise upload_error("invalid_date", f"Stock report date '{report_date}' is not a valid date.",
+                           "Pick the date with the date field above the upload button.")
     if snap_day > date.today():
-        raise HTTPException(400, "Tanggal laporan stok tidak boleh di masa depan")
-    if not filename.endswith((".xls", ".xlsx")):
-        raise HTTPException(400, "Format harus .xls/.xlsx")
-    tmp = os.path.join(UPLOAD_DIR, f"stok_{uuid.uuid4().hex[:8]}{os.path.splitext(filename)[1]}")
+        raise upload_error("future_date", f"Stock report date {snap_day} is in the future.",
+                           "Use the date the stock report was printed in Accurate (today or earlier).")
+    ext = check_file(filename, content, what="Stock Snapshot")
+    tmp = os.path.join(UPLOAD_DIR, f"stok_{uuid.uuid4().hex[:8]}{ext}")
     with open(tmp, "wb") as f:
         f.write(content)
     try:
-        ext = os.path.splitext(tmp)[1].lower()
-        raw = pd.read_excel(tmp, engine="xlrd" if ext == ".xls" else "openpyxl", header=None)
+        try:
+            raw = pd.read_excel(tmp, engine="xlrd" if ext == ".xls" else "openpyxl", header=None)
+        except Exception as e:
+            raise unreadable(filename, e)
+        if raw.shape[1] < 3:
+            raise upload_error(
+                "missing_column", f"The file has {raw.shape[1]} column(s); the stock report needs 3: "
+                "A = item code, B = item name, C = quantity.",
+                "Export the stock report (Item quantity per warehouse) from Accurate without removing columns.")
         raw.columns = range(len(raw.columns))
         raw = raw.dropna(subset=[0])
         raw[0] = raw[0].astype(str).str.strip()
-        # Parse Indonesian number format: "312.507,92" -> 312507.92
-        def parse_id_qty(val):
-            if pd.isna(val): return 0
-            s = str(val).strip()
-            if s in ("", "-", "QTY"): return 0
-            s = s.replace(".", "").replace(",", ".")
-            try: return int(float(s))
-            except: return 0
-        raw[2] = raw[2].apply(parse_id_qty)
-        df = raw[raw[0].apply(lambda s: len(s.replace("-",".").split(".")) >= 3)].copy()
-        df = df.rename(columns={0:"sku", 1:"product", 2:"quantity"})
+        df = raw[raw[0].apply(lambda s: len(s.replace("-", ".").split(".")) >= 3)].copy()
+        if df.empty:
+            raise upload_error(
+                "no_sku_rows", "No item codes were found in column A (expected codes like 299.042.29.001).",
+                "Check that column A holds the Accurate item code, column B the name and column C the quantity.")
+        df["qty_parsed"] = df[2].apply(_parse_id_qty)
+        bad = df[df["qty_parsed"].isna()]
+        if len(bad):
+            rows = [f"row {int(i) + 1}: {s_} → '{v}'" for i, s_, v in zip(bad.index, bad[0], bad[2])]
+            raise upload_error(
+                "invalid_quantity", f"{len(bad)} row(s) have a quantity in column C that is not a number. "
+                "Nothing was saved.", "Fix these cells in the file (numbers only, e.g. 1.250 or 1250) and upload again.",
+                details=rows)
+        df = df.rename(columns={0: "sku", 1: "product"})
+        df["quantity"] = df["qty_parsed"].astype(int)
         # Group / category rows (a code with codes under it) carry the total of their items: keeping
         # them counts that stock twice. Groups are found in the file itself and in the products table.
         with get_engine().connect() as c:
@@ -200,7 +264,6 @@ async def stock_upload(filename: str, content: bytes, report_date: str = None):
         is_group = df["sku"].isin(groups)
         group_rows = int(is_group.sum())
         df = df[~is_group].copy()
-        df["quantity"] = df["quantity"].astype(int)
         today = snap_day
         stock_skus = sorted(set(df["sku"].astype(str).str.strip()))
         stock_repo.replace_snapshot(
@@ -209,8 +272,13 @@ async def stock_upload(filename: str, content: bytes, report_date: str = None):
             [(str(s_), int(q_), today) for s_, q_ in zip(df["sku"], df["quantity"])])
         saved = len(df)
         os.remove(tmp)
+        app_state.record_upload(get_engine(), "stock", str(today))
         msg = f"{saved} SKU stock saved for {today}" + (f" ({group_rows} category rows skipped)" if group_rows else "")
         return {"status":"success","message":msg,"date":str(today),"total_skus":saved,"group_rows_skipped":group_rows}
+    except HTTPException:
+        if os.path.exists(tmp): os.remove(tmp)
+        raise
     except Exception as e:
         if os.path.exists(tmp): os.remove(tmp)
-        raise HTTPException(500, f"Gagal parse: {e}")
+        raise upload_error("stock_failed", f"The stock file could not be saved ({e}).",
+                           "Check the file layout (A = code, B = name, C = quantity) and try again.", status=500)

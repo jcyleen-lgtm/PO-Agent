@@ -66,7 +66,10 @@ def _parse_po_master(df):
     c_qty, c_rec, c_rdate = g("qty"), g("received"), g("tgl terima barang", "received date")
     c_cour, c_note, c_eta = g("ekspedisi"), g("note"), g("eta date", "eta")
     if not (c_po and c_sku and c_qty):
-        raise HTTPException(400, "Kolom PO Number, Item dan QTY wajib ada.")
+        from src.core.uploads import upload_error
+        missing = [n for n, c in (("PO Number", c_po), ("Item", c_sku), ("QTY", c_qty)) if c is None]
+        raise upload_error("missing_column", f"Required column(s) missing: {', '.join(missing)}.",
+                           "Keep the Master List header row as is: PO Number, PO date, Item, QTY, Received, ETA.")
     warnings, lines, seen = [], [], {}
     bad_dates = bad_qty = 0
 
