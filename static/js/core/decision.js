@@ -147,6 +147,11 @@ async function fetchRepl() {
       x.zero = zeroReason(x, d.settings);
       x.sysReco = sysRecommended(x);
     });
+    // Best sellers without a forecast (warnings only): never in the order list, no recommended quantity.
+    (d.excluded || []).forEach(x => {
+      x.qty = 0; x.bucket = bucketOf(x); x.mandatory = false; x.sel = false; x.zero = null; x.sysReco = false;
+      x.notForecasted = true;
+    });
     replData = d;
     return d;
   })();
@@ -156,3 +161,17 @@ async function fetchRepl() {
 
 // Rows that go into the order export: Order Now SKUs with a recommendation plus manually selected ones (units > 0).
 const inOrder = r => (r.mandatory || r.sel) && (r.qty || 0) > 0;
+
+/* Warnings (revisi uji program): computed by the API (replenishment.sku_warnings), only shown here. */
+const WARN_LEVEL = { critical: ['Critical', 'w-crit'], high: ['High', 'w-high'], medium: ['Medium', 'w-med'], low: ['Info', 'w-low'] };
+const hasWarn = r => !!(r.warnings && r.warnings.length);
+function warnRows(d) { d = d || replData; if (!d) return []; return [...(d.results || []).filter(hasWarn), ...(d.excluded || [])].filter(hasWarn) }
+function warnTag(r) {
+  if (!hasWarn(r)) return '';
+  const w = r.warnings[0], lv = WARN_LEVEL[w.level], more = r.warnings.length > 1 ? ` +${r.warnings.length - 1}` : '';
+  return ` <span class="tag tag-${lv[1]}" title="${esc(r.warnings.map(x => WARN_LEVEL[x.level][0] + ': ' + x.text).join('\n\n'))}">⚠ ${esc(w.label)}${more}</span>`;
+}
+function warnBox(r) {
+  if (!hasWarn(r)) return '';
+  return `<div class="warn-box"><div class="wb-h">Needs attention</div><ul>${r.warnings.map(w => `<li><span class="tag tag-${WARN_LEVEL[w.level][1]}">${WARN_LEVEL[w.level][0]}</span> <b>${esc(w.label)}.</b> ${esc(w.text)}</li>`).join('')}</ul></div>`;
+}

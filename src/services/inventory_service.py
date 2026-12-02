@@ -8,13 +8,13 @@ from src.core.database import get_engine
 from src.repositories import inventory as stock_repo, sales as sales_repo
 from src.repositories.products import _type_filter
 from src.repositories.purchase_orders import _fetch_po_lines
-from src.services.forecast_service import get_forecast_light
+from src.services.forecast_service import get_excluded, get_forecast_light
 import metrics as mt
 import replenishment as rp
 
 
 
-def build_inventory(engine, product_type="import", scope="all", today=None):
+def build_inventory(engine, product_type="import", scope="all", today=None, include_excluded=False):
     """One pass that every inventory/replenishment page reads from, so a SKU shows the same
     coverage, status, cost, reco and urgency everywhere."""
     cfg = get_settings()
@@ -54,6 +54,15 @@ def build_inventory(engine, product_type="import", scope="all", today=None):
         # every SKU in the best-seller scope, including company-list SKUs that have no sales yet
         sku_rows = sorted((s, r.get("product_name") or s) for s, r in fc_map.items()
                           if product_type == "all" or r.get("product_type", "import") == product_type)
+    # Best sellers the last refresh could not forecast (warnings). Only added when asked for, so every
+    # existing list and total stays as it was.
+    excl_map, excluded_known = {}, False
+    if include_excluded:
+        ex = get_excluded(engine)
+        excluded_known = ex is not None
+        excl_map = {e["sku"]: e for e in (ex or []) if e["sku"] not in fc_map}
+        have = {s for s, _ in sku_rows}
+        sku_rows = sku_rows + sorted((s, e.get("product_name") or s) for s, e in excl_map.items() if s not in have)
 
     rows = []
     for sku, name in sku_rows:
@@ -124,6 +133,9 @@ def build_inventory(engine, product_type="import", scope="all", today=None):
                 "est_purchase_cost": round(plan["reco_qty"] * c["cost"]) if (c and plan["reco_qty"]) else (0 if not plan["reco_qty"] else None),
                 "flags": plan["flags"],
             })
+        row["scope_excluded"] = excl_map.get(sku)
+        row["warnings"] = rp.sku_warnings(row, cfg, fc["forecast_data"]["quantities"] if fc else None,
+                                          plan["po_lines"] if fc else None, row["scope_excluded"])
         rows.append(row)
 
     with_cost = [r for r in rows if r["unit_cost"] is not None]
@@ -156,6 +168,7 @@ def build_inventory(engine, product_type="import", scope="all", today=None):
         "freshness": mt.freshness(snap_date, last_sale, cfg, today),
         "stock_date": str(snap_date) if snap_date else None, "has_stock": bool(stk),
         "snapshot_count": len(snap_dates), "sales_weeks": [str(w) for w in r4],
+        "excluded_known": excluded_known,
         "settings": {k: cfg[k] for k in ("lead_time_weeks", "review_period_days", "ss_pct", "ss_basis_weeks",
                                          "understock_weeks", "overstock_weeks", "cost_verified",
                                          "stale_warn_days", "stale_block_days")},

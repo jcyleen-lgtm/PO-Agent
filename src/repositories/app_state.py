@@ -85,3 +85,18 @@ def read_all(conn):
                (value_at IS NOT NULL AND value_at >= NOW() - INTERVAL '{STALE_LOCK_MINUTES} minutes') AS live
         FROM app_state""")).fetchall()
     return {r[0]: {"at": r[1], "note": r[2], "live": bool(r[3])} for r in rows}
+
+
+def put(engine, key, note):
+    with engine.begin() as conn:
+        ensure_table(conn)
+        conn.execute(text("""
+            INSERT INTO app_state (key, value_at, note) VALUES (:k, NOW(), :n)
+            ON CONFLICT (key) DO UPDATE SET value_at = NOW(), note = EXCLUDED.note"""), {"k": key, "n": note})
+
+
+def get(conn, key):
+    """(value_at, note) or (None, None)."""
+    ensure_table(conn)
+    row = conn.execute(text("SELECT value_at, note FROM app_state WHERE key = :k"), {"k": key}).fetchone()
+    return (row[0], row[1]) if row else (None, None)

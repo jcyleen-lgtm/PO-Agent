@@ -241,3 +241,111 @@ def statistical_safety_stock(weekly_history, lead_time_weeks, z=1.65):
     m = sum(h) / len(h)
     sd = math.sqrt(sum((x - m) ** 2 for x in h) / (len(h) - 1))
     return round(z * sd * math.sqrt(lead_time_weeks), 1)
+
+# ── warnings (revisi uji program) ─────────────────────────────
+# Flags SKUs that need a purchasing decision and could otherwise be missed. Every rule reuses a number the
+# system already has (lead time, the forecast scope filters, the order-by date, the PO ETA); there is no new
+# threshold. A SKU without demand gets no warning: an inactive SKU outside the best-seller scope is never
+# flagged, and a best seller that stopped selling while it still has stock is only an info (low) item.
+
+WARNING_LEVELS = ("critical", "high", "medium", "low")
+
+WARNING_TYPES = {
+    "order_by_passed": "Order-by date passed",
+    "out_of_stock_demand": "Out of stock with demand",
+    "dropped_out_of_stock": "Best seller dropped from forecast, out of stock",
+    "forecast_zero": "Forecast drops to 0 while still selling",
+    "po_attention": "Open PO late or without ETA",
+    "dropped_with_stock": "Best seller stopped selling, stock available",
+}
+
+_DROP_REASON = {
+    "no_sale_8w": "no sale in the last 8 weeks",
+    "few_sales_12w": "sold in fewer than 3 of the last 12 weeks",
+    "too_few_weeks": "less than 4 weeks of sales history",
+    "no_sales": "no sales in the analysed period",
+    "forecast_fail": "Holt's DES could not be fitted",
+}
+
+
+def _w(type_, level, text):
+    return {"type": type_, "label": WARNING_TYPES[type_], "level": level, "text": text}
+
+
+def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
+    """row = one build_inventory row. Returns a list of warnings, most urgent first."""
+    lt = int(cfg["lead_time_weeks"])
+    stock = row.get("current_stock") or 0
+    open_po = row.get("ongoing_po") or 0
+    out = []
+
+    if excluded:
+        sc = excluded.get("scope") or {}
+        why = _DROP_REASON.get(excluded.get("reason"), excluded.get("reason") or "no forecast")
+        best = (f"Best seller (Pareto rank {sc['rank']}, {sc['share_pct']}% of import revenue)" if sc.get("rank")
+                else "Best seller")
+        last = excluded.get("last_sale_week")
+        base = f"{best} has no forecast: {why}" + (f" (last sale in the week of {last})" if last else "") + "."
+        if stock <= 0:
+            po_txt = (f" An open PO of {open_po} units exists: check that it covers the demand."
+                      if open_po > 0 else " No open PO.")
+            out.append(_w("dropped_out_of_stock", "medium" if open_po > 0 else "high",
+                          base + f" Stock is {stock}: weeks without sales are usually stockouts, so the demand may "
+                          "still be there and the system cannot recommend a quantity." + po_txt))
+        else:
+            out.append(_w("dropped_with_stock", "low",
+                          base + f" {stock} units are still in stock, so the demand itself seems to have stopped. "
+                          "No order needed unless you expect it to sell again."))
+        return out
+
+    if not row.get("forecasted"):
+        return out
+    reco = row.get("reco_po") or 0
+    d = row.get("order_by_days")
+    if reco > 0 and d is not None and d < 0 and not row.get("order_by_is_estimate"):
+        out.append(_w("order_by_passed", "critical",
+                      f"The order-by date {row.get('order_by')} passed {-d} day{'s' if d != -1 else ''} ago and "
+                      f"{reco} units are still recommended (stock + PO with an ETA do not cover the {lt}-week lead "
+                      "time). Stock will run out before a new order can arrive."))
+    fc = row.get("fc_avg_weekly") or 0
+    if stock <= 0 and (row.get("confirmed_incoming") or 0) == 0 and fc > 0:
+        out.append(_w("out_of_stock_demand", "high",
+                      f"Out of stock ({stock}) while the forecast is {fc} units/week "
+                      f"(last 4 weeks {row.get('avg_l4w')}/week), and no PO with an ETA arrives within the "
+                      f"{lt}-week lead time."))
+    q = [float(x or 0) for x in (forecast_qty or [])][:lt]
+    if row.get("status") == "understocked" and reco == 0 and q and any(v == 0 for v in q) \
+            and (row.get("avg_l4w") or 0) > 0:
+        wk = next(i for i, v in enumerate(q) if v == 0) + 1
+        out.append(_w("forecast_zero", "medium",
+                      f"Understocked, but the recommendation is 0 because the Holt forecast reaches 0 in week {wk}, "
+                      f"while the last 4 weeks still sold {row.get('avg_l4w')} units/week. Check before skipping."))
+    late = [l for l in (po_lines or []) if l.get("overdue")]
+    no_eta = row.get("unconfirmed_incoming") or 0
+    if late or no_eta:
+        parts = []
+        if late:
+            n = sum(l["qty"] for l in late)
+            est = any(l.get("eta_source") == "estimated" for l in late)
+            parts.append(f"{len(late)} open PO line(s) ({n} units) are past their {'estimated ' if est else ''}ETA")
+        if no_eta:
+            parts.append(f"{no_eta} units on open PO have no ETA and are not counted in the recommendation")
+        out.append(_w("po_attention", "medium", "; ".join(parts) + ". Confirm the arrival date with the supplier."))
+    out.sort(key=lambda x: WARNING_LEVELS.index(x["level"]))
+    return out
+
+
+def warnings_summary(rows):
+    """Counts for Overview: SKUs with a warning, per top level, per type."""
+    lv = {k: 0 for k in WARNING_LEVELS}
+    ty = {k: 0 for k in WARNING_TYPES}
+    n = 0
+    for r in rows:
+        ws = r.get("warnings") or []
+        if not ws:
+            continue
+        n += 1
+        lv[ws[0]["level"]] += 1
+        for t in {w["type"] for w in ws}:
+            ty[t] += 1
+    return {"skus": n, "by_level": lv, "by_type": ty, "labels": WARNING_TYPES}

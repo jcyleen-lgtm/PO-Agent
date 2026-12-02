@@ -64,6 +64,8 @@ def _refresh_locked(engine):
             return result
         result["_saved"] = save_forecast_to_db(engine, result)
         _after_save(engine, result)
+        # best sellers without a forecast (and why), for the warnings on Replenishment / Overview
+        app_state.put(engine, "forecast:excluded", json.dumps(result.get("excluded", [])))
         return result
     except Exception as e:
         error = f"{type(e).__name__}: {e}"
@@ -235,6 +237,17 @@ async def forecast_run():
                                          "fix": "Upload sales data first, then refresh again."})
     return {"status": "success", "summary": result["summary"], "saved_to_db": result["_saved"],
             "refreshed_at": _db_stamp(engine)}
+
+
+def get_excluded(engine):
+    """Best-seller SKUs the last refresh could not forecast: list, or None when no refresh has recorded
+    them yet (forecasts saved before this feature)."""
+    try:
+        with engine.begin() as conn:
+            at, note = app_state.get(conn, "forecast:excluded")
+        return json.loads(note) if note else None
+    except Exception:
+        return None
 
 
 LABELS = {"sales": "Sales Data", "food": "Food SKU List", "master": "Master SKU", "stock": "Stock Snapshot",

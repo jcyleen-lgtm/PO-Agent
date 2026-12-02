@@ -38,3 +38,15 @@
 .rp-when .d-l{font-size:12px;font-weight:600;color:var(--text3)}
 .rp-when .d-v{font-size:20px;font-weight:600;margin:2px 0}
 .rp-when .d-s{font-size:12px;color:var(--text3)}
+
+/* warnings (revisi uji program) */
+.tag-w-crit{background:var(--red);color:#fff;font-weight:600}
+.tag-w-high{background:var(--red-bg);color:var(--red);font-weight:600}
+.tag-w-med{background:var(--amber-bg);color:var(--amber);font-weight:500}
+.tag-w-low{background:var(--slate-bg);color:var(--text2)}
+.warn-box{background:var(--red-bg);border-radius:var(--radius-sm);padding:12px 16px;margin:12px 0}
+.warn-box .wb-h{font-weight:600;color:var(--red);margin-bottom:6px}
+.warn-box ul{margin:0;padding-left:0;list-style:none;display:grid;gap:8px;font-size:14px;color:var(--text2)}
+.chip-warn.active{background:var(--red-bg);color:var(--red)}
+#rpTabs.dim{opacity:.45}
+tr.row-nofc td{background:var(--surface2)}

@@ -21,8 +21,14 @@ async def replenishment(product_type: str = "import", only_reorder: bool = False
     """Purchase recommendations for forecasted best sellers. The system recommends; purchasing decides
     and places orders. Primary qty = thesis formula; order-up-to is returned as a comparison."""
     engine = get_engine()
-    inv = build_inventory(engine, product_type, scope="bestseller")
+    inv = build_inventory(engine, product_type, scope="bestseller", include_excluded=True)
+    # Best sellers without a forecast are returned apart ("excluded"), with their warnings, so the
+    # recommendation list and every total stay exactly as before.
+    excluded = sorted((r for r in inv["rows"] if r.get("scope_excluded")),
+                      key=lambda r: (rp.WARNING_LEVELS.index(r["warnings"][0]["level"]) if r["warnings"] else 9,
+                                     (r["scope_excluded"].get("scope") or {}).get("rank") or 9999))
     rows = [r for r in inv["rows"] if r["forecasted"]]
+    warn = rp.warnings_summary(rows + excluded)
     if only_reorder:
         rows = [r for r in rows if (r["reco_po"] or 0) > 0]
     if urgency in ("critical", "high", "medium", "low"):
@@ -36,6 +42,7 @@ async def replenishment(product_type: str = "import", only_reorder: bool = False
                     "est_purchase_cost": s["est_purchase_cost"], "cost_verified": s["cost_verified"],
                     "urgency": s["urgency"], "needs_po_check": s["needs_po_check"]},
         "freshness": inv["freshness"], "settings": inv["settings"], "stock_date": inv["stock_date"],
+        "excluded": excluded, "warnings": {**warn, "excluded_known": inv["excluded_known"]},
     }
 
 

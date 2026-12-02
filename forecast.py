@@ -225,6 +225,17 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
     results = []
     skipped = 0
     skip_reasons = {"too_few_weeks": 0, "no_sales": 0, "inactive": 0, "forecast_fail": 0}
+    # Best-seller (scope) SKUs that get no forecast, with the reason: read by the warning system
+    # (Replenishment / Overview) so a best seller that stops selling never disappears silently.
+    # Collecting them changes nothing in the forecast results.
+    excluded = []
+
+    def exclude(sku, sku_data, reason):
+        last = sku_data["week_start"].max() if sku_data is not None and not sku_data.empty else None
+        n12 = int((sku_data["week_start"] >= max_week - pd.DateOffset(weeks=12)).sum()) if last is not None else 0
+        excluded.append({"sku": sku, "product_name": name_map.get(sku, sku), "reason": reason,
+                         "last_sale_week": last.strftime("%Y-%m-%d") if last is not None else None,
+                         "weeks_with_sales_12w": n12, "scope": scope_info(sku)})
     naive_reasons = {}
 
     # Recency threshold: skip SKUs with no sales in last 8 weeks
@@ -281,6 +292,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
                 continue
             skipped += 1
             skip_reasons["inactive"] += 1
+            exclude(sku, sku_data, "no_sale_8w")
             continue
 
         # Activity check: must have sales in at least 3 of last 12 weeks
@@ -292,6 +304,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
                 continue
             skipped += 1
             skip_reasons["inactive"] += 1
+            exclude(sku, sku_data, "few_sales_12w")
             continue
 
         # Zero-fill ONLY from first sale date of this SKU, not global start
@@ -315,6 +328,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
                 continue
             skipped += 1
             skip_reasons["too_few_weeks"] += 1
+            exclude(sku, sku_data, "too_few_weeks")
             continue
 
         if sum(series) == 0:
@@ -323,6 +337,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
                 continue
             skipped += 1
             skip_reasons["no_sales"] += 1
+            exclude(sku, sku_data, "no_sales")
             continue
 
         # Grid search
@@ -333,6 +348,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
                 continue
             skipped += 1
             skip_reasons["forecast_fail"] += 1
+            exclude(sku, sku_data, "forecast_fail")
             continue
 
         # Forecast week labels
@@ -413,7 +429,7 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
         "calculated_at": datetime.now().isoformat(),
     }
 
-    return {"summary": summary, "results": results}
+    return {"summary": summary, "results": results, "excluded": excluded}
 
 
 def _holdout_summary(results):

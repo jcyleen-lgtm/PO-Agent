@@ -171,3 +171,23 @@ button.op-r:hover{border-color:var(--border)}
 @media(max-width:1100px){.ov-row-2b{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:768px){.ov-kpis .kc[data-k="total"]{grid-column:auto}.op-strip{gap:4px 16px}}
 #ovStatus .hl-legend{margin-top:0}
+
+/* Needs Attention (revisi uji program) */
+.ov-attn{margin-bottom:16px}
+.at-grid{display:grid;grid-template-columns:minmax(240px,1.1fr) 1fr 1.4fr;gap:24px}
+.at-big{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.at-l{font-size:13px;color:var(--text3);margin-top:4px}
+.at-lvs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.at-lv{border-radius:var(--radius-sm);padding:8px 6px;text-align:center;background:var(--surface2)}
+.at-lv .at-n{font-size:20px;font-weight:600}
+.at-w-crit .at-n,.at-w-high .at-n{color:var(--red)}.at-w-med .at-n{color:var(--amber)}
+.at-h{font-size:13px;color:var(--text3);margin-bottom:8px}
+.at-types,.at-top{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.at-types li{display:flex;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:8px;background:var(--surface2)}
+.at-top li{display:grid;grid-template-columns:auto 1fr;column-gap:8px;padding:6px 10px;border-radius:8px;cursor:pointer;background:var(--surface2)}
+.at-top li:hover{box-shadow:0 0 0 1.5px var(--text3)}
+.at-top .at-p{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-top .at-r{grid-column:2;font-size:12.5px;color:var(--text3)}
+.at-ok{padding:12px 0;color:var(--green);font-weight:500}
+.at-note{margin-top:12px;font-size:13px;color:var(--text3)}
+@media(max-width:1100px){.at-grid{grid-template-columns:1fr}}

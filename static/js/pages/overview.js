@@ -37,6 +37,7 @@ async function loadOverview() {
     renderFresh(d.freshness);
     renderOvAsOf();
     renderOvKpis();
+    renderOvAttention();
     renderOvStatus();
     renderPriority();
     loadOvMonths(seq);
@@ -46,6 +47,7 @@ async function loadOverview() {
     const err = `<div class="state state-error">${ICON.alert}<div><b>Could not load inventory data.</b><br>${esc(e.message)}</div><button class="btn btn-ghost" onclick="replData=null;loadOverview()">Retry</button></div>`;
     document.getElementById('ovKpis').innerHTML = err;
     document.getElementById('prList').innerHTML = '';
+    document.getElementById('ovAttnBody').innerHTML = '<div class="state">Not available</div>';
     document.getElementById('ovStatus').innerHTML = '<div class="state">Not available</div>';
     document.getElementById('ovAsOf').innerHTML = '<span class="text-dim">Data status unknown</span>';
   }
@@ -375,6 +377,28 @@ function renderOvOps() {
 }
 
 /* Navigation into Replenishment with context */
-function openReplBucket(k) { replTab = k; replStatus = ''; replSysOnly = false; switchTab('replenishment') }
+function openReplBucket(k) { replTab = k; replStatus = ''; replSysOnly = false; if (typeof replWarnOnly !== 'undefined' && replWarnOnly) toggleWarnOnly(false); switchTab('replenishment') }
 function openReplStatus(st) { replTab = 'all'; replStatus = st; replSysOnly = false; switchTab('replenishment') }
 function openReplSku(sku) { const r = (replData && replData.results || []).find(x => x.sku === sku); replTab = r && r.bucket !== 'unclassified' ? r.bucket : 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); openReplDetail(sku) }
+
+/* Needs Attention (revisi uji program): SKUs with a warning, per urgency and per type, from the same
+   /api/replenishment response as the Replenishment page (replenishment.sku_warnings). */
+function renderOvAttention() {
+  const box = document.getElementById('ovAttnBody'), d = replData;
+  if (!box || !d) return;
+  const w = d.warnings || { skus: 0, by_level: {}, by_type: {}, labels: {} }, rows = warnRows(d);
+  const noEx = w.excluded_known === false
+    ? '<div class="at-note">Best sellers that dropped out of the forecast are checked after the next <button class="link-btn" onclick="switchTab(\'upload\')">Refresh forecast</button>.</div>' : '';
+  if (!w.skus) { box.innerHTML = `<div class="at-ok">${ICON.check || '✓'} No best-seller SKU needs attention right now.</div>` + noEx; return }
+  const lv = ['critical', 'high', 'medium', 'low'];
+  const chips = lv.map(k => `<div class="at-lv at-${WARN_LEVEL[k][1]}"><div class="at-n">${fmt(w.by_level[k] || 0)}</div><div class="at-l">${WARN_LEVEL[k][0]}</div></div>`).join('');
+  const types = Object.entries(w.by_type).filter(([, n]) => n).sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => `<li><span>${esc(w.labels[t] || t)}</span><b>${fmt(n)}</b></li>`).join('');
+  const lvl = r => lv.indexOf(r.warnings[0].level);
+  const top = rows.slice().sort((a, b) => lvl(a) - lvl(b) || (b.l4w_revenue || 0) - (a.l4w_revenue || 0)).slice(0, 5)
+    .map(r => `<li onclick="${r.notForecasted ? `openSkuDrawer('${String(r.sku).replace(/'/g, "\\'")}')` : `openReplSku('${String(r.sku).replace(/'/g, "\\'")}')`}" title="${esc(r.warnings[0].text)}"><span class="tag tag-${WARN_LEVEL[r.warnings[0].level][1]}">${WARN_LEVEL[r.warnings[0].level][0]}</span><span class="at-p">${esc(r.product_name)}</span><span class="at-r">${esc(r.warnings[0].label)}</span></li>`).join('');
+  box.innerHTML = `<div class="at-grid"><div class="at-total"><div class="at-big">${fmt(w.skus)}</div><div class="at-l">SKUs need attention</div><div class="at-lvs">${chips}</div></div>
+    <div><div class="at-h">By type</div><ul class="at-types">${types}</ul></div>
+    <div><div class="at-h">Most urgent</div><ul class="at-top">${top}</ul></div></div>` + noEx;
+}
+function openReplWarnings() { replTab = 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); toggleWarnOnly(true) }
