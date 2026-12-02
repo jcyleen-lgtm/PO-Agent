@@ -20,3 +20,8 @@ async def overview_summary(start: str = None, end: str = None, preset: str = 'l4
 @router.get('/api/weekly-analysis')
 async def weekly_analysis(product_type: str = 'import', scope: str = 'all'):
     return await svc.weekly_analysis(product_type, scope)
+
+
+@router.get('/api/sales/monthly')
+async def monthly_sales(product_type: str = 'import', months: int = 6):
+    return await svc.monthly_sales(product_type, months)

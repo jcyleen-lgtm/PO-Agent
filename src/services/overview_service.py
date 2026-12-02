@@ -217,3 +217,63 @@ async def weekly_analysis(product_type: str = "import", scope: str = "all"):
         "week_labels": {"w1": str(last_2[-1]) if last_2 else "", "w2": str(last_2[-2]) if len(last_2) >= 2 else ""},
         "total_weeks": int(n_weeks or 0), "total_skus": len(results),
     }
+
+
+MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+async def monthly_sales(product_type: str = "import", months: int = 6):
+    """Analysis › Sales: units and revenue sold per product per calendar month (revisi uji program).
+    Straight from the sales table (returns are already removed by the ETL); nothing is estimated.
+    months = 3 / 6 / 12, or 0 for the whole history. The window ends at the latest sale date; a month that
+    is not complete in the data (the latest one, usually) is flagged so it is not read as a drop."""
+    from src.repositories.products import _type_filter
+    from src.repositories import sales as sales_repo
+    engine = get_engine()
+    tf = _type_filter(product_type)
+    with engine.connect() as conn:
+        last = sales_repo.last_sale_date(conn)
+        if not last:
+            return {"months": [], "rows": [], "last_sale": None}
+        if months and months > 0:
+            y, m = last.year, last.month - (int(months) - 1)
+            while m <= 0:
+                m += 12
+                y -= 1
+            start = date(y, m, 1)
+        else:
+            first = reports.first_sale_date(conn)
+            start = date(first.year, first.month, 1)
+        data = reports.monthly_by_sku(conn, tf, start, last)
+
+    keys, d = [], start
+    while d <= last:
+        keys.append(f"{d.year}-{d.month:02d}")
+        d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+    month_end = date(last.year + (last.month == 12), last.month % 12 + 1, 1) - timedelta(days=1)
+    cols = [{"key": k, "label": f"{MON[int(k[5:]) - 1]} {k[2:4]}",
+             "partial": k == keys[-1] and last < month_end,
+             "until": str(last) if (k == keys[-1] and last < month_end) else None} for k in keys]
+
+    rows = {}
+    for sku, name, mk, qty, rev, ls in data:
+        r = rows.setdefault(sku, {"sku": sku, "product_name": name, "qty": {}, "revenue": {},
+                                  "total_qty": 0, "total_revenue": 0, "last_sale": None})
+        r["qty"][mk] = int(qty or 0)
+        r["revenue"][mk] = round(float(rev or 0))
+        r["total_qty"] += int(qty or 0)
+        r["total_revenue"] += round(float(rev or 0))
+        r["last_sale"] = max(r["last_sale"] or ls, ls)
+    full = [c["key"] for c in cols if not c["partial"]]
+    for r in rows.values():
+        r["avg_qty_per_month"] = round(sum(r["qty"].get(k, 0) for k in full) / len(full), 1) if full else None
+        # last complete month vs the month before it (a partial month would always look like a drop)
+        if len(full) >= 2:
+            a, b = r["qty"].get(full[-1], 0), r["qty"].get(full[-2], 0)
+            r["change_pct"] = round((a - b) / b * 100, 1) if b else None
+        else:
+            r["change_pct"] = None
+        r["last_sale"] = str(r["last_sale"]) if r["last_sale"] else None
+    out = sorted(rows.values(), key=lambda r: -r["total_qty"])
+    return {"months": cols, "rows": out, "last_sale": str(last), "period": {"start": str(start), "end": str(last)},
+            "full_months": full, "product_type": product_type}

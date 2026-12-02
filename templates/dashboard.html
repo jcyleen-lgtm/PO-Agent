@@ -141,15 +141,15 @@
 <!-- ═══ TAB 3: PRODUCT ANALYSIS ═══ -->
 <div id="tab-analysis" class="tab-content">
   <div class="page-head">
-    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Stock & Coverage: condition of every SKU today (coverage, days of inventory, value, movement). Demand Plan: Holt's DES forecast per month and how accurate it was. Click a row or a number for detail.">i</span></h1></div>
+    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Read left to right, like the research flow: 1 · Sales = what was sold (actual demand). 2 · Demand Plan = the Holt&#39;s DES forecast and how accurate it is. 3 · Stock &amp; Coverage = the stock today against that demand. What to buy is on Replenishment. Export CSV downloads the table of the current tab with every column.">i</span></h1></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-brand" onclick="exportInventory()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+      <button class="btn btn-brand" onclick="exportAnalysis()" title="CSV of the table on the current tab, with every column"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
     </div>
   </div>
   <div class="fresh-line fresh-banner" hidden></div>
-  <div class="seg sub-seg" id="anSeg" role="group" aria-label="View"><button data-v="stock" class="active">Stock &amp; Coverage</button><button data-v="forecast">Demand Plan</button><button data-v="sales">Sales</button></div>
+  <div class="seg sub-seg" id="anSeg" role="group" aria-label="View"><button data-v="sales" class="active">1 · Sales</button><button data-v="forecast">2 · Demand Plan</button><button data-v="stock">3 · Stock &amp; Coverage</button></div>
 
-  <div id="sub-sales" class="subpage">
+  <div id="sub-sales" class="subpage active">
   <div class="sales-head">
     <div class="page-sub" id="periodInfo">Sales history</div>
     <div class="date-filter-wrap">
@@ -166,48 +166,47 @@
     <div class="kpi-cell"><div class="kpi-label">Trending Up</div><div class="kpi-value skel" id="kpiTrending" style="color:var(--green)">--</div><div class="kpi-cmp">SKU with rising sales</div></div>
   </div>
 
-  <div class="chart-row">
-    <div class="card"><div class="section-label">Revenue Trend</div><div class="section-meta" id="chRevMeta" style="margin-bottom:12px">--</div><div class="chart-wrap"><canvas id="revChart"></canvas></div></div>
-    <div class="card"><div class="section-label">Sales Trend</div><div class="section-meta" id="chSalesMeta" style="margin-bottom:12px">--</div><div class="chart-wrap"><canvas id="salesChart"></canvas></div></div>
-  </div>
-
   <div class="card">
-      <div class="card-header"><div><div class="section-label">Actual vs Forecast</div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
-      <div class="chart-wrap tall" id="projWrap"><canvas id="projChart"></canvas></div>
-    </div>
-  <div class="card"><div class="card-header"><div class="section-label">Top 10 Products</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="cdrop" data-id="topSortSelect"><button class="cdrop-btn" onclick="toggleCdrop(this)"><span class="cdrop-label">Revenue</span><svg class="cdrop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="cdrop-menu right"><div class="cdrop-opt active" data-val="revenue" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Revenue</div><div class="cdrop-opt" data-val="sales" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Sales</div><div class="cdrop-opt" data-val="growth" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Growth</div></div></div></div>
-  </div><div class="tbl-wrap"><table id="topTable"></table></div></div>
-
+    <div class="card-header"><div><div class="section-label">Sales Trend</div><div class="section-meta" id="chTrendMeta">--</div></div><div class="seg" id="salesMetric"><button data-v="units" class="active">Units</button><button data-v="revenue">Revenue (Rp)</button></div></div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
   </div>
+  <div class="card">
+    <div class="card-header" style="flex-wrap:wrap;gap:10px"><div><div style="display:flex;align-items:center"><div class="section-label">Monthly Sales per Product</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Units (or revenue) sold per product in each calendar month, straight from the uploaded Accurate sales (returns removed). A month marked * is not complete in the data yet, so it is not a drop in sales. Change vs previous = last complete month against the month before it.">i</span></div><div class="section-meta" id="msMeta">--</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="msMonths"><button data-v="3">3M</button><button data-v="6" class="active">6M</button><button data-v="12">12M</button><button data-v="0">All</button></div><div class="seg" id="msMetric"><button data-v="qty" class="active">Units</button><button data-v="revenue">Revenue (Rp)</button></div></div></div>
+    <div class="filter-bar"><input class="search-box" id="msSearch" placeholder="Search SKU or product" oninput="msPage=0;renderMonthly()"></div>
+    <div class="tbl-wrap tbl-scroll" id="msTableWrap"><div class="loader-full"><span class="loading-spinner"></span> Loading...</div></div>
+    <div class="paging" id="msPaging"></div>
+  </div>
+  </div>
+
   <div id="sub-forecast" class="subpage">
-  <div class="card" style="margin-bottom:18px">
-    <div class="card-header" style="margin-bottom:12px;flex-wrap:wrap;gap:10px">
-      <div style="display:flex;align-items:center"><div class="section-label">Demand Plan</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="Plan = Holt's DES forecast, summed per month. Months before the forecast start show the plan from a model trained WITHOUT those 8 weeks (holdout) next to the actual sales, so you can see how accurate it was. Variance = (actual − plan) ÷ plan. Click a plan number to see where it comes from.">i</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="dpMetric"><button data-v="units" class="active">Units</button><button data-v="sales">Sales (Rp)</button></div><div class="seg" id="dpView"><button data-v="plan" class="active">Monthly plan</button><button data-v="weekly">Weekly table</button></div></div>
-    </div>
-    <div id="dpPlanWrap"><div class="filter-bar"><input class="search-box" id="dpSearch" placeholder="Search SKU or product" oninput="renderPlan()"></div>
-    <div class="dp-layout" id="dpLayout"><div style="min-width:0"><div class="tbl-wrap tbl-scroll" id="dpTableWrap"><div class="loader-full"><span class="loading-spinner"></span> Loading...</div></div></div><div class="why" id="why" hidden></div></div></div>
-  </div>
-  <div id="wkWrap" hidden>
   <div class="card">
+    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Actual vs Forecast</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="All forecasted best sellers together: actual weekly units, then the Holt's DES forecast for the next 12 weeks. Click a product below to see its own chart, accuracy and monthly plan.">i</span></div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
+    <div class="chart-wrap tall" id="projWrap"><canvas id="projChart"></canvas></div>
+  </div>
+  <div id="wkWrap">
+  <div class="card">
+    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Forecast per Product</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="One row per forecasted best seller. Forecast/Wk = average Holt's DES forecast of the next 8 weeks. Trend per Week = Holt's trend component (units the forecast changes each week). MAPE = in-sample error (thesis metric); WMAPE = error on the last 8 weeks, forecast by a model that never saw them. Click a row for the chart.">i</span></div><div class="section-meta">Click a product for its chart, accuracy and monthly plan</div></div></div>
     <div class="filter-bar"><input class="search-box" id="weeklySearch" placeholder="Search SKU or product  ( / )" oninput="filterWeekly()">
-      
-      <div class="cdrop" data-id="weeklyTrend"><button class="cdrop-btn" onclick="toggleCdrop(this)"><span class="cdrop-label">All Trends</span><svg class="cdrop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="cdrop-menu"><div class="cdrop-opt active" data-val="" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>All Trends</div><div class="cdrop-opt" data-val="up" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Rising</div><div class="cdrop-opt" data-val="stable" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Stable</div><div class="cdrop-opt" data-val="down" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Falling</div></div></div>
+      <div class="cdrop" data-id="weeklyTrend"><button class="cdrop-btn" onclick="toggleCdrop(this)"><span class="cdrop-label">All trends</span><svg class="cdrop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="cdrop-menu"><div class="cdrop-opt active" data-val="" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>All trends</div><div class="cdrop-opt" data-val="up" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Rising</div><div class="cdrop-opt" data-val="stable" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Stable</div><div class="cdrop-opt" data-val="down" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Falling</div></div></div>
     </div>
     <div class="tbl-wrap tbl-scroll" id="weeklyTableWrap"><div class="loader-full"><span class="loading-spinner"></span> Loading...</div></div>
     <div class="paging" id="weeklyPaging"></div>
   </div>
   <div class="card" style="display:none" id="skuDetailBox">
     <div class="card-header"><div><div class="section-label" id="skuDetailName"></div><div class="section-meta" id="skuInfo"></div></div><button class="btn btn-ghost" onclick="closeSkuDetail()">Close</button></div>
-    <div class="legend" style="margin-bottom:10px"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-3)"></i>Fitted (DES)</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div>
-    <div class="chart-wrap tall"><canvas id="skuChart"></canvas></div>
+    <div class="sku-range"><div class="pill-bar" id="skuRange"><button class="pill" data-r="4">4W</button><button class="pill" data-r="12">12W</button><button class="pill active" data-r="26">6M</button><button class="pill" data-r="0">All</button><button class="pill" data-r="custom">Custom</button></div>
+      <div class="sku-custom" id="skuCustom" hidden><input type="date" id="skuFrom"><span class="text-dim">to</span><input type="date" id="skuTo"><button class="btn btn-ghost btn-sm" onclick="applySkuRange()">Apply</button></div>
+      <span class="section-meta" id="skuRangeNote"></span>
+      <div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-3)"></i>Fitted (DES)</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast (next 12 weeks, always shown)</span></div></div>
+    <div class="chart-wrap tall" id="skuChartWrap"><canvas id="skuChart"></canvas></div>
     <div class="mini-strip" id="skuFcKpis"></div>
+    <div id="skuMonthly"></div>
   </div>
   </div>
   </div>
 
-  <div id="sub-stock" class="subpage active">
+  <div id="sub-stock" class="subpage">
   <div class="card" id="invKpis" style="display:none">
     <div style="display:flex;align-items:center;margin-bottom:14px"><div class="section-label">Stock Status Distribution</div><span class="info" id="invSub" tabindex="0" role="button" aria-label="More info" data-tip="Coverage = (stock + open PO) ÷ avg weekly sales of the last 4 weeks. ≤ 8 weeks Understocked · > 8–20 Healthy · > 20 Overstocked. Days of inventory = coverage × 7.">i</span></div>
     <div class="inv-status">

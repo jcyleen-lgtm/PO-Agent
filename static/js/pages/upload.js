@@ -20,7 +20,7 @@ function afterRefreshReload(){weeklyData=[];weeklyByCat={};weeklyShownCat=null;f
 async function refreshForecast(){if(fcBusy)return;fcBusy=true;renderFcStatus(fcStatus);let ok=false,msg='';
 try{const rr=await fetch('/api/forecast/run',{method:'POST'});const d=await readJson(rr);if(!rr.ok){msg=errHtml(d.detail,'Refresh failed');throw new Error(errText(d.detail))}ok=true;
 msg='<b style="color:var(--green)">Successfully refreshed.</b>';
-afterRefreshReload();await loadFcMap();loadOverview();if(anSub==='forecast'){if(dpView==='weekly')loadWeekly();else loadPlan()}else await loadInventory();toast('Forecast refreshed','success')}
+afterRefreshReload();await loadFcMap();loadOverview();reloadAnalysisSub();toast('Forecast refreshed','success')}
 catch(e){if(!msg)msg=esc(e.message);msg=`<b style="color:var(--red)">Refresh failed:</b> `+msg;toast('Refresh failed: '+e.message,'error')}
 fcBusy=false;await loadForecastStatus(msg);loadDataStatus(true)}
 /* After an upload that changes a forecast input, point the user at the panel. */

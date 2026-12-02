@@ -108,3 +108,18 @@ def count_sales_weeks(conn, tf):
             FROM sales s JOIN products p ON s.sku = p.sku
             WHERE s.invoice_date IS NOT NULL {tf}
         """)).scalar()
+
+
+def monthly_by_sku(conn, tf, start, end):
+    """Units and revenue per SKU per calendar month between start and end (inclusive), plus each SKU's
+    last sale date in that window. Rows: (sku, name, month 'YYYY-MM', qty, revenue, last_sale)."""
+    return conn.execute(text(f"""
+        SELECT s.sku, p.name, TO_CHAR(DATE_TRUNC('month', s.invoice_date), 'YYYY-MM') AS m,
+               SUM(s.quantity) AS qty, SUM(s.amount) AS rev, MAX(s.invoice_date) AS last_sale
+        FROM sales s JOIN products p ON p.sku = s.sku
+        WHERE s.invoice_date BETWEEN :a AND :b {tf}
+        GROUP BY s.sku, p.name, 3"""), {"a": start, "b": end}).fetchall()
+
+
+def first_sale_date(conn):
+    return conn.execute(text("SELECT MIN(invoice_date) FROM sales")).scalar()

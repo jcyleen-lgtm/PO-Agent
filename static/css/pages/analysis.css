@@ -81,3 +81,19 @@ th[aria-sort="ascending"] .th-sort,th[aria-sort="descending"] .th-sort{color:var
 .sda .d-s{font-size:12px}
 .sd-model{margin:8px 0 0}
 @media(max-width:900px){.sd-acc{flex-direction:column}.sd-acc-side{flex:none;flex-direction:row;flex-wrap:wrap}.sda{flex:1 1 180px}}
+
+/* revisi uji program: Analysis simplified */
+.sku-range{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.sku-range .legend{margin-left:auto}
+.sku-custom{display:flex;align-items:center;gap:8px}
+.sku-custom input{padding:6px 10px;border-radius:8px;border:1px solid var(--border,#ddd);background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+#skuRangeNote{font-size:13px}
+.sm-h{display:flex;align-items:center;font-weight:600;margin:18px 0 8px}
+.sm-table td,.sm-table th{white-space:nowrap}
+.sm-table td:first-child{color:var(--text3)}
+.ms-table th.ms-part,.ms-table td.ms-part{background:var(--surface2);font-style:italic}
+.ms-table .ms-tot{border-left:1px solid var(--grid,rgba(0,0,0,.08))}
+.cell-sub{font-size:12px;font-weight:400;color:var(--text3)}
+td small,.m-v small{font-size:.72em;font-weight:400;color:var(--text3)}
+#anSeg button{white-space:nowrap}
+.ms-table .w-sku,#weeklyTableWrap .w-sku{white-space:nowrap}
