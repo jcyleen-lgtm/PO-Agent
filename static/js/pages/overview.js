@@ -382,23 +382,35 @@ function openReplStatus(st) { replTab = 'all'; replStatus = st; replSysOnly = fa
 function openReplSku(sku) { const r = (replData && replData.results || []).find(x => x.sku === sku); replTab = r && r.bucket !== 'unclassified' ? r.bucket : 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); openReplDetail(sku) }
 
 /* Needs Attention (revisi uji program): SKUs with a warning, per urgency and per type, from the same
-   /api/replenishment response as the Replenishment page (replenishment.sku_warnings). */
+   /api/replenishment response as the Replenishment page (replenishment.sku_warnings). Every count opens
+   Replenishment filtered to exactly those SKUs. */
+const LEVEL_HINT = { critical: 'Order-by date passed, order still recommended', high: 'Out of stock with demand, no stock arriving',
+  medium: 'Check the forecast or the open PO', low: 'Demand stopped, no order needed' };
+const TYPE_LEVEL = { order_by_passed: 'critical', out_of_stock_demand: 'high', dropped_out_of_stock: 'high',
+  forecast_zero: 'medium', po_attention: 'medium', dropped_with_stock: 'low' };
 function renderOvAttention() {
   const box = document.getElementById('ovAttnBody'), d = replData;
   if (!box || !d) return;
   const w = d.warnings || { skus: 0, by_level: {}, by_type: {}, labels: {} }, rows = warnRows(d);
-  const noEx = w.excluded_known === false
-    ? '<div class="at-note">Best sellers that dropped out of the forecast are checked after the next <button class="link-btn" onclick="switchTab(\'upload\')">Refresh forecast</button>.</div>' : '';
-  if (!w.skus) { box.innerHTML = `<div class="at-ok">${ICON.check || '✓'} No best-seller SKU needs attention right now.</div>` + noEx; return }
+  const f = d.freshness || {};
+  const notes = [];
+  if (f.stock_age_days != null && f.stock_level && f.stock_level !== 'fresh')
+    notes.push(`Time-based warnings (order-by date, PO ETA) use today's date, but stock and PO data are <b>${f.stock_age_days} days old</b>. <button class="link-btn" onclick="switchTab('upload')">Upload current data</button> for accurate warnings.`);
+  if (w.excluded_known === false)
+    notes.push(`Best sellers that dropped out of the forecast are checked after the next <button class="link-btn" onclick="switchTab('upload')">Refresh forecast</button>.`);
+  const noteH = notes.map(n => `<div class="at-note">${ICON.alert || ''}<span>${n}</span></div>`).join('');
+  if (!w.skus) { box.innerHTML = `<div class="at-ok">No best-seller SKU needs attention right now.</div>` + noteH; return }
   const lv = ['critical', 'high', 'medium', 'low'];
-  const chips = lv.map(k => `<div class="at-lv at-${WARN_LEVEL[k][1]}"><div class="at-n">${fmt(w.by_level[k] || 0)}</div><div class="at-l">${WARN_LEVEL[k][0]}</div></div>`).join('');
-  const types = Object.entries(w.by_type).filter(([, n]) => n).sort((a, b) => b[1] - a[1])
-    .map(([t, n]) => `<li><span>${esc(w.labels[t] || t)}</span><b>${fmt(n)}</b></li>`).join('');
-  const lvl = r => lv.indexOf(r.warnings[0].level);
+  const levels = lv.map(k => `<button class="at-lv at-${WARN_LEVEL[k][1]}" onclick="openReplWarnings(null,'${k}')" ${w.by_level[k] ? '' : 'disabled'}>
+      <span class="at-n">${fmt(w.by_level[k] || 0)}</span><span class="at-lt"><b>${WARN_LEVEL[k][0]}</b><small>${LEVEL_HINT[k]}</small></span></button>`).join('');
+  const types = Object.entries(w.by_type).filter(([, n]) => n).sort((a, b) => lv.indexOf(TYPE_LEVEL[a[0]]) - lv.indexOf(TYPE_LEVEL[b[0]]) || b[1] - a[1])
+    .map(([t, n]) => `<li><button onclick="openReplWarnings('${t}')"><span class="at-dot at-${WARN_LEVEL[TYPE_LEVEL[t] || 'low'][1]}"></span><span class="at-tl">${esc(w.labels[t] || t)}</span><b>${fmt(n)}</b></button></li>`).join('');
+  const lvl = r => lv.indexOf(r.warnings[0].level), q = x => String(x).replace(/'/g, "\\'");
   const top = rows.slice().sort((a, b) => lvl(a) - lvl(b) || (b.l4w_revenue || 0) - (a.l4w_revenue || 0)).slice(0, 5)
-    .map(r => `<li onclick="${r.notForecasted ? `openSkuDrawer('${String(r.sku).replace(/'/g, "\\'")}')` : `openReplSku('${String(r.sku).replace(/'/g, "\\'")}')`}" title="${esc(r.warnings[0].text)}"><span class="tag tag-${WARN_LEVEL[r.warnings[0].level][1]}">${WARN_LEVEL[r.warnings[0].level][0]}</span><span class="at-p">${esc(r.product_name)}</span><span class="at-r">${esc(r.warnings[0].label)}</span></li>`).join('');
-  box.innerHTML = `<div class="at-grid"><div class="at-total"><div class="at-big">${fmt(w.skus)}</div><div class="at-l">SKUs need attention</div><div class="at-lvs">${chips}</div></div>
-    <div><div class="at-h">By type</div><ul class="at-types">${types}</ul></div>
-    <div><div class="at-h">Most urgent</div><ul class="at-top">${top}</ul></div></div>` + noEx;
+    .map(r => `<li><button onclick="${r.notForecasted ? `openSkuDrawer('${q(r.sku)}')` : `openReplSku('${q(r.sku)}')`}" title="${esc(r.warnings[0].text)}"><span class="tag tag-${WARN_LEVEL[r.warnings[0].level][1]}">${WARN_LEVEL[r.warnings[0].level][0]}</span><span class="at-p">${esc(r.product_name)}</span><span class="at-r">${esc(r.warnings[0].label)}${r.warnings.length > 1 ? ` · +${r.warnings.length - 1} more` : ''}</span></button></li>`).join('');
+  box.innerHTML = `<div class="at-grid">
+    <div class="at-col"><div class="at-total"><span class="at-big">${fmt(w.skus)}</span><span class="at-l">SKUs need attention<br><small>of ${fmt((d.results || []).length + (d.excluded || []).length)} best sellers</small></span></div><div class="at-lvs">${levels}</div></div>
+    <div class="at-col"><div class="at-h">By type <small>click to filter</small></div><ul class="at-types">${types}</ul></div>
+    <div class="at-col"><div class="at-h">Most urgent</div><ul class="at-top">${top}</ul></div></div>` + noteH;
 }
-function openReplWarnings() { replTab = 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); toggleWarnOnly(true) }
+function openReplWarnings(type, level) { replTab = 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); replWarnType = type || null; replWarnLevel = level || null; toggleWarnOnly(true) }

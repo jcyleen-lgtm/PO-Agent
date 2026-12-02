@@ -191,3 +191,33 @@ button.op-r:hover{border-color:var(--border)}
 .at-ok{padding:12px 0;color:var(--green);font-weight:500}
 .at-note{margin-top:12px;font-size:13px;color:var(--text3)}
 @media(max-width:1100px){.at-grid{grid-template-columns:1fr}}
+
+/* Needs Attention v2: three equal-height columns */
+.ov-attn .at-grid{align-items:stretch}
+.at-col{display:flex;flex-direction:column;min-width:0}
+.at-total{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.at-total .at-big{font-size:52px}
+.at-total .at-l{font-size:15px;color:var(--text);line-height:1.3;margin:0}
+.at-total .at-l small{color:var(--text3);font-size:13px}
+.at-lvs{display:flex;flex-direction:column;gap:6px;flex:1;margin-top:0}
+.at-lv{display:flex;align-items:center;gap:14px;text-align:left;flex:1;border:none;cursor:pointer;font:inherit;padding:8px 14px}
+.at-lv:disabled{cursor:default;opacity:.55}
+.at-lv:not(:disabled):hover,.at-types button:hover,.at-top button:hover{box-shadow:0 0 0 1.5px var(--text3)}
+.at-lv .at-n{font-size:24px;font-weight:600;min-width:36px}
+.at-w-low .at-n{color:var(--text2)}
+.at-lt{display:flex;flex-direction:column;font-size:15px;color:var(--text)}
+.at-lt small{font-size:12.5px;color:var(--text3)}
+.at-h small{color:var(--text3);opacity:.8;margin-left:6px}
+.at-types,.at-top{flex:1;grid-auto-rows:1fr}
+.at-types li,.at-top li{display:block;padding:0;background:none}
+.at-types button,.at-top button{width:100%;height:100%;border:none;font:inherit;text-align:left;cursor:pointer;background:var(--surface2);border-radius:8px;padding:10px 12px;color:inherit}
+.at-types button{display:flex;align-items:center;gap:10px;font-size:15px}
+.at-types .at-tl{flex:1}
+.at-types b{font-size:17px}
+.at-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--text3)}
+.at-dot.at-w-crit,.at-dot.at-w-high{background:var(--red)}.at-dot.at-w-med{background:var(--amber)}
+.at-top button{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-content:center}
+.at-top .at-r{grid-column:2}
+.at-note{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--text2);font-size:13.5px}
+.at-note svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--amber)}
+.warn-filter{display:inline-block;margin-right:6px}
