@@ -286,15 +286,25 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
                 else "Best seller")
         last = excluded.get("last_sale_week")
         base = f"{best} has no forecast: {why}" + (f" (last sale in the week of {last})" if last else "") + "."
-        if stock <= 0:
+        # Stock that would not even last one week at the SKU's own usual sales rate cannot explain weeks
+        # without any sale, so it counts as out of stock (e.g. 1 unit left of a SKU that sold 300/week).
+        usual = excluded.get("avg_weekly_when_selling")
+        practically_out = stock <= 0 or (usual is not None and usual > 0 and stock < usual)
+        if practically_out:
+            if stock > 0:
+                base += (f" Only {stock} unit{'s' if stock != 1 else ''} left, less than one week of its usual "
+                         f"sales (about {usual:g}/week).")
             po_txt = (f" An open PO of {open_po} units exists: check that it covers the demand."
                       if open_po > 0 else " No open PO.")
             out.append(_w("dropped_out_of_stock", "medium" if open_po > 0 else "high",
-                          base + f" Stock is {stock}: weeks without sales are usually stockouts, so the demand may "
-                          "still be there and the system cannot recommend a quantity." + po_txt))
+                          base + (f" Stock is {stock}." if stock <= 0 else "") + " Weeks without sales are usually "
+                          "stockouts, so the demand may still be there and the system cannot recommend a quantity."
+                          + po_txt))
         else:
             out.append(_w("dropped_with_stock", "low",
-                          base + f" {stock} units are still in stock, so the demand itself seems to have stopped. "
+                          base + f" {stock} units are still in stock"
+                          + (f" (more than a week of its usual {usual:g}/week)" if usual else "")
+                          + ", so the demand itself seems to have stopped. "
                           "No order needed unless you expect it to sell again."))
         return out
 

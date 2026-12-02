@@ -233,9 +233,12 @@ def run_forecast(engine, forecast_periods: int = 12, min_weeks: int = 4) -> dict
     def exclude(sku, sku_data, reason):
         last = sku_data["week_start"].max() if sku_data is not None and not sku_data.empty else None
         n12 = int((sku_data["week_start"] >= max_week - pd.DateOffset(weeks=12)).sum()) if last is not None else 0
+        # usual weekly sales while it was still selling: the 8 weeks up to its last sale (weeks without a sale = 0)
+        avg8 = (round(float(sku_data[sku_data["week_start"] > last - pd.DateOffset(weeks=8)]["total_qty"].sum()) / 8, 1)
+                if last is not None else None)
         excluded.append({"sku": sku, "product_name": name_map.get(sku, sku), "reason": reason,
                          "last_sale_week": last.strftime("%Y-%m-%d") if last is not None else None,
-                         "weeks_with_sales_12w": n12, "scope": scope_info(sku)})
+                         "weeks_with_sales_12w": n12, "avg_weekly_when_selling": avg8, "scope": scope_info(sku)})
     naive_reasons = {}
 
     # Recency threshold: skip SKUs with no sales in last 8 weeks

@@ -67,3 +67,16 @@ def test_several_warnings_are_sorted_and_counted_once_per_sku():
     s = rp.warnings_summary([{"warnings": ws}, {"warnings": []}])
     assert s["skus"] == 1 and s["by_level"]["critical"] == 1 and s["by_level"]["high"] == 0
     assert s["by_type"]["order_by_passed"] == s["by_type"]["po_attention"] == 1
+
+
+def test_a_few_units_left_of_a_fast_seller_count_as_out_of_stock():
+    ex = {"reason": "no_sale_8w", "last_sale_week": "2026-06-22", "avg_weekly_when_selling": 300,
+          "scope": {"rank": 4, "share_pct": 3.1}}
+    ws = rp.sku_warnings(row(forecasted=False, current_stock=1), CFG, excluded=ex)
+    assert types(ws) == [("dropped_out_of_stock", "high")] and "Only 1 unit left" in ws[0]["text"]
+    slow = {**ex, "avg_weekly_when_selling": 0.5}
+    assert types(rp.sku_warnings(row(forecasted=False, current_stock=1), CFG, excluded=slow)) == \
+        [("dropped_with_stock", "low")]
+    big = {**ex, "avg_weekly_when_selling": 40}
+    assert types(rp.sku_warnings(row(forecasted=False, current_stock=17883), CFG, excluded=big)) == \
+        [("dropped_with_stock", "low")]
