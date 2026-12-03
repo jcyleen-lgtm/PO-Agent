@@ -113,7 +113,7 @@
   <div class="page-head">
     <div><h1>Replenishment Planning<span class="info" id="rpSub" tabindex="0" role="button" aria-label="More info" data-tip="What to buy, by when, and how much. Order Now (Understocked with a recommended quantity) is always in the order list; other SKUs can be added manually. The system recommends; purchasing decides.">i</span></h1></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-ghost" onclick="exportReplenishment()" title="CSV of the rows shown with the current filters"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export list</button>
+      <button class="btn btn-ghost" onclick="exportReplenishment()" title="Excel file of the rows shown with the current filters"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export list (.xlsx)</button>
     </div>
   </div>
   <div class="fresh-line fresh-banner" hidden></div>
@@ -141,9 +141,9 @@
 <!-- ═══ TAB 3: PRODUCT ANALYSIS ═══ -->
 <div id="tab-analysis" class="tab-content">
   <div class="page-head">
-    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Read left to right, like the research flow: 1 · Sales = what was sold (actual demand). 2 · Demand Plan = the Holt&#39;s DES forecast and how accurate it is. 3 · Stock &amp; Coverage = the stock today against that demand. What to buy is on Replenishment. Export CSV downloads the table of the current tab with every column.">i</span></h1></div>
+    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Read left to right, like the research flow: 1 · Sales = what was sold (actual demand). 2 · Demand Plan = the Holt&#39;s DES forecast and how accurate it is. 3 · Stock &amp; Coverage = the stock today against that demand. What to buy is on Replenishment. Export Excel downloads the table of the current tab with every column.">i</span></h1></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button class="btn btn-brand" onclick="exportAnalysis()" title="CSV of the table on the current tab, with every column"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+      <button class="btn btn-brand" onclick="exportAnalysis()" title="Excel file of the table on the current tab, with every column"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export Excel</button>
     </div>
   </div>
   <div class="fresh-line fresh-banner" hidden></div>
