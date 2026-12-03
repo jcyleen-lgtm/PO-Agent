@@ -212,7 +212,7 @@ if(sdSku!==sku)return;const d=hr.j;if(!hr.ok)throw new Error(d.detail||'Not foun
 document.getElementById('sdTitle').textContent=d.product_name;
 document.getElementById('sdSub').innerHTML=sdMode==='sales'?`${esc(sku)} · sales`:`${esc(sku)} · ${statusBadge(inv.status)} ${inv.movement?moveBadge(inv.movement):''} ${fc?'· forecasted best seller':'· not forecasted'}`;
 document.getElementById('sdBody').innerHTML=sdMode==='sales'?sdSalesHtml(sku,d):sdStockHtml(sku,d,inv,fc,repl);
-if(sdMode==='sales')renderSdSales(sku,d);else if(repl&&repl.plan)renderRpProj(repl.plan)}catch(e){document.getElementById('sdBody').innerHTML=`<div class="empty-state">${esc(e.message)}</div>`}}
+if(sdMode==='sales')renderSdSales(sku,d);}catch(e){document.getElementById('sdBody').innerHTML=`<div class="empty-state">${esc(e.message)}</div>`}}
 const sdq=x=>String(x).replace(/'/g,"\\'");
 function sdCard(l,v,sub,cls=''){return`<div class="sda ${cls}"><div class="d-l">${l}</div><div class="d-v">${v}</div><div class="d-s">${sub||'&nbsp;'}</div></div>`}
 function sdStockHtml(sku,d,inv,fc,repl){const p=repl&&repl.plan,uc=repl&&repl.unit_cost,R=v=>fmt(Math.round(v||0));const snaps=d.stock_snapshots||[];
@@ -229,7 +229,7 @@ if(p){const runs=p.stockout_week?`runs out ≈ ${dfmt(p.stockout_date)} (week ${
  a+=sdCard('If ordered today, arrives',p.reco_qty>0?(arrW?'≈ '+dfmt(arrW):`after ${p.lead_time_weeks} weeks`):'--',`${p.lead_time_weeks}-week lead time`)}
 else{a+=sdCard('Lasts',cov,days?days+' at the last-4-weeks sales pace':'');a+=sdCard('Order','--',fc?'no plan available':'not forecasted: decide manually');a+=sdCard('If ordered today, arrives','--','')}
 let h=`<div class="sd-ans">${a}</div>`;
-if(p){h+=pjCard(p)+`<details class="sd-how" ontoggle="if(this.open)renderRpProj(window._pjP)"><summary>Weekly stock projection</summary>${rpProjBox(p)}</details>`;window._pjP=p;
+if(p){h+=pjCard(p);
  h+=`<details class="sd-how"><summary>How the order quantity is calculated</summary><div class="sd-how-b"><div class="sd-calc">${sdCard('Lead-time demand',R(p.lt_demand),`forecast for ${p.lead_time_weeks} wks`)}${sdCard('Safety stock',R(p.safety_stock),'10% × lead-time demand')}${sdCard('Reorder point',R(p.rop),'lead-time demand + SS')}${sdCard(`Stock + PO ≤ ${p.lead_time_weeks} wks`,R(p.inventory_position),`PO with ETA: ${R(p.confirmed_incoming)}`)}</div>
  <div class="section-meta sd-formula">Order = lead-time demand + safety stock − (stock + PO arriving within ${p.lead_time_weeks} wks) = ${R(p.lt_demand)} + ${R(p.safety_stock)} − ${R(p.inventory_position)} = <b>${fmt(p.reco_qty)} units</b>${p.reco_qty===0?' (never below 0)':''}.</div>
  <button class="link-btn" onclick="goForecast('${sdq(sku)}')">See this product's forecast and accuracy in Demand Plan →</button></div></details>`}
