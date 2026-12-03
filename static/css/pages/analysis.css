@@ -117,3 +117,33 @@ td small,.m-v small{font-size:max(12px,.72em);font-weight:400;color:var(--text3)
 .sd-links{display:flex;gap:18px;margin-top:14px}
 .sd-lists{margin-top:6px}
 @media(max-width:900px){.sd-ans,.sd-how .sd-calc{grid-template-columns:repeat(2,1fr)}}
+
+/* Stock drawer: one-line projection summary, compact empty states */
+.pj-line{display:flex;gap:8px;align-items:flex-start;padding:10px 14px;border-radius:var(--radius-sm);font-size:14px;line-height:1.5;margin:12px 0}
+.pj-line svg{width:16px;height:16px;flex-shrink:0;margin-top:2px}
+.pj-line.pj-bad{background:var(--red-bg);color:var(--red)}
+.pj-line.pj-warn{background:var(--amber-bg,rgba(186,117,23,.12));color:var(--amber)}
+.pj-line.pj-ok{background:var(--green-bg,rgba(29,158,117,.12));color:var(--green)}
+.pj-line b{font-weight:600}
+.sd-none{font-size:14px;color:var(--text3);padding:6px 0}
+.sd-lists details.sd-how{margin-top:0}
+.sd-lists>div+div{margin-top:12px}
+
+/* Stock drawer: timeline strip */
+.pj-card{border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin:12px 0}
+.pj-card .pj-line{margin:10px 0 14px}
+.pj-card-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.pj-card-h .text-dim{font-weight:400;font-size:13px}
+.pj-strip,.pj-lbl{display:grid;gap:3px}
+.pj-strip>div{height:30px;display:flex;align-items:center;justify-content:center;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.pj-strip>div:first-child{border-radius:6px 0 0 6px}.pj-strip>div:last-child{border-radius:0 6px 6px 0}
+.pj-now{background:var(--surface2);border:1px solid var(--border2);color:var(--text2,var(--text3));font-weight:600}
+.pj-strip .pj-out,.pj-leg i.pj-out{background:color-mix(in srgb,var(--red) 20%,var(--surface));color:var(--red)}
+.pj-strip .pj-in,.pj-leg i.pj-in{background:color-mix(in srgb,var(--chart-fc) 45%,var(--surface));color:var(--text)}
+.pj-lbl{margin-top:6px;font-size:12.5px;line-height:1.35}
+.pj-lbl>div{display:flex;flex-direction:column;min-width:0}
+.pj-lbl>div.pj-end{align-items:flex-end;text-align:right}
+.pj-lbl b{font-weight:600}.pj-lbl span{color:var(--text3)}
+.pj-t-bad{color:var(--red)}.pj-t-arr{color:var(--blue,var(--accent-ink))}
+.pj-leg{display:flex;gap:16px;margin-top:10px;font-size:12.5px;color:var(--text3)}
+.pj-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
