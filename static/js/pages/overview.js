@@ -402,17 +402,20 @@ function renderOvAttention() {
   const noteH = notes.map(n => `<div class="at-note">${ICON.alert || ''}<span>${n}</span></div>`).join('');
   if (!w.skus) { box.innerHTML = `<div class="at-ok">No best-seller SKU needs attention right now.</div>` + noteH; return }
   const lv = ['critical', 'high', 'medium', 'low'];
-  const levels = lv.map(k => `<button class="at-lv at-${WARN_LEVEL[k][1]}" onclick="openReplWarnings(null,'${k}')" ${w.by_level[k] ? '' : 'disabled'}>
-      <span class="at-n">${fmt(w.by_level[k] || 0)}</span><span class="at-lt"><b>${WARN_LEVEL[k][0]}</b><small>${LEVEL_HINT[k]}</small></span></button>`).join('');
+  /* Same row style in all three columns: dot, label (+ hint), count on the right. */
+  const levels = lv.map(k => `<li><button onclick="openReplWarnings(null,'${k}')" ${w.by_level[k] ? '' : 'disabled'}><span class="at-dot at-${WARN_LEVEL[k][1]}"></span><span class="at-tl"><span>${WARN_LEVEL[k][0]}</span><small>${LEVEL_HINT[k]}</small></span><b>${fmt(w.by_level[k] || 0)}</b></button></li>`).join('');
   const types = Object.entries(w.by_type).filter(([, n]) => n).sort((a, b) => lv.indexOf(TYPE_LEVEL[a[0]]) - lv.indexOf(TYPE_LEVEL[b[0]]) || b[1] - a[1])
     .map(([t, n]) => `<li><button onclick="openReplWarnings('${t}')"><span class="at-dot at-${WARN_LEVEL[TYPE_LEVEL[t] || 'low'][1]}"></span><span class="at-tl">${esc(w.labels[t] || t)}</span><b>${fmt(n)}</b></button></li>`).join('');
   const lvl = r => lv.indexOf(r.warnings[0].level), q = x => String(x).replace(/'/g, "\\'");
   const top = rows.slice().sort((a, b) => lvl(a) - lvl(b) || (b.l4w_revenue || 0) - (a.l4w_revenue || 0)).slice(0, 5)
     .map(r => `<li><button onclick="${r.notForecasted ? `openSkuDrawer('${q(r.sku)}')` : `openReplSku('${q(r.sku)}')`}" title="${esc(r.warnings[0].text)}"><span class="tag tag-${WARN_LEVEL[r.warnings[0].level][1]}">${WARN_LEVEL[r.warnings[0].level][0]}</span><span class="at-p">${esc(r.product_name)}</span><span class="at-r">${esc(r.warnings[0].label)}${r.warnings.length > 1 ? ` · +${r.warnings.length - 1} more` : ''}</span></button></li>`).join('');
-  const nRows = Math.max(5, (types.match(/<li>/g) || []).length, (top.match(/<li>/g) || []).length);
-  box.innerHTML = `<div class="at-grid" style="--rows:${nRows}">
-    <div class="at-col"><div class="at-h">By urgency</div><div class="at-lvs"><div class="at-total"><span class="at-big">${fmt(w.skus)}</span><span class="at-l">SKUs need attention<br><small>of ${fmt((d.results || []).length + (d.excluded || []).length)} best sellers</small></span></div>${levels}</div></div>
-    <div class="at-col"><div class="at-h">By type <small>click to filter</small></div><ul class="at-types">${types}</ul></div>
-    <div class="at-col"><div class="at-h">Most urgent</div><ul class="at-top">${top}</ul></div></div>` + noteH;
+  const n = h => (h.match(/<li>/g) || []).length;
+  const sum = document.getElementById('atSum');
+  if (sum) sum.innerHTML = `<b>${fmt(w.skus)}</b> of ${fmt((d.results || []).length + (d.excluded || []).length)} best sellers`;
+  /* Each column's rows share its full height, so the three columns start and end on the same line. */
+  box.innerHTML = `<div class="at-grid">
+    <div class="at-col"><div class="at-h">By urgency</div><ul class="at-list at-lvl" style="--n:${n(levels)}">${levels}</ul></div>
+    <div class="at-col"><div class="at-h">By type</div><ul class="at-list at-types" style="--n:${n(types)}">${types}</ul></div>
+    <div class="at-col"><div class="at-h">Most urgent</div><ul class="at-list at-top" style="--n:${n(top)}">${top}</ul></div></div>` + noteH;
 }
 function openReplWarnings(type, level) { replTab = 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); replWarnType = type || null; replWarnLevel = level || null; toggleWarnOnly(true) }
