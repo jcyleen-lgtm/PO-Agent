@@ -63,6 +63,14 @@ async def etl_upload(filename: str, content: bytes):
     except Exception:
         db_lookup = {}
     result = clean_sales_data(save_path, master_sku=master_sku, db_product_lookup=db_lookup)
+    if result.get("invalid_rows"):
+        os.remove(save_path)
+        n = result["stats"]["invalid_rows"]
+        raise upload_error("invalid_values",
+                           f"{n} transaction row{'s' if n != 1 else ''} have an empty or invalid date, quantity or amount. "
+                           "Nothing was saved.",
+                           "Export the report again from Accurate without editing it in Excel, or correct these cells "
+                           "and upload again.", details=result["invalid_rows"])
     if result["errors"]:
         os.remove(save_path)
         raise _etl_error(result["errors"])

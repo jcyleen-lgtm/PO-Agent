@@ -90,3 +90,26 @@ def test_forecast_status_follows_uploads_and_the_lock_blocks_a_second_refresh(se
     assert c.post("/api/forecast/run").status_code == 200
     st = c.get("/api/forecast/status").json()
     assert st["state"] == "up_to_date" and st["changed_since"] == []
+
+
+def test_sales_rows_with_empty_or_broken_values_are_refused_with_their_row_numbers(seeded):
+    import datetime as dt
+    import io
+    import openpyxl
+    c, S = seeded["client"], seeded["S"]
+    name = q(seeded["engine"], "SELECT name FROM products WHERE sku LIKE '299.%' ORDER BY sku LIMIT 1")[0][0]
+    d = dt.date(2026, 10, 5)
+    good = S.accurate_sales_file([(name, [(d, 3, 45000, 1), (d, 2, 30000, 1), (d, 1, 15000, 1)])])
+    assert c.post("/api/etl/upload", files={"file": ("ok.xlsx", good, "x")}).status_code == 200
+    good.seek(0)
+    wb = openpyxl.load_workbook(good)
+    ws = wb.active
+    ws.cell(8, 4).value = "dua"            # 2nd transaction: Quantity (row 8, column D)
+    ws.cell(9, 1).value = "31 Feb 2026"    # 3rd transaction: Invoice Date (row 9, column A)
+    ws.cell(7, 6).value = None             # 1st transaction: Amount empty (row 7, column F)
+    buf = io.BytesIO(); wb.save(buf)
+    r = c.post("/api/etl/upload", files={"file": ("bad.xlsx", buf.getvalue(), "x")})
+    dt_ = _detail(r)
+    assert r.status_code == 400 and dt_["code"] == "invalid_values" and dt_["message"].startswith("3 transaction rows")
+    assert dt_["details"] == ["row 7: Amount is empty", 'row 8: Quantity "dua" is not valid',
+                              'row 9: Invoice Date "31 Feb 2026" is not valid']

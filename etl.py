@@ -176,6 +176,9 @@ def clean_sales_data(filepath: str, master_sku: dict = None, db_product_lookup: 
     drop_mask = is_header | is_footer | df.index.isin(pre_header_idxs)
     drop_mask = drop_mask | (df.index <= header_idx)
 
+    # Excel row number of every remaining row (raw is read with header=None, so index 0 = row 1);
+    # kept apart from df so no column-based step below sees an extra column.
+    row_no = pd.Series(df.index[~drop_mask] + 1)
     df = df[~drop_mask].reset_index(drop=True)
     stats["junk_rows_removed"] = before_rows - len(df)
 
@@ -255,6 +258,7 @@ def clean_sales_data(filepath: str, master_sku: dict = None, db_product_lookup: 
     # ── Step 7: Hanya simpan baris transaksi ──────────────────
     before_rows = len(df)
     df = df[is_transaction].reset_index(drop=True)
+    row_no = row_no[is_transaction.values].reset_index(drop=True)
     stats["non_transaction_removed"] = before_rows - len(df)
 
     # ── Step 8: Bangun DataFrame final ────────────────────────
@@ -281,6 +285,7 @@ def clean_sales_data(filepath: str, master_sku: dict = None, db_product_lookup: 
             return np.nan
 
     numeric_cols = ["quantity", "amount", "cogs", "gross_profit"]
+    raw_vals = {c: df[c].copy() for c in ("quantity", "amount", "invoice_date") if c in df.columns}
     for col in numeric_cols:
         if col in df.columns:
             df[col] = df[col].apply(parse_id_number)
@@ -295,6 +300,24 @@ def clean_sales_data(filepath: str, master_sku: dict = None, db_product_lookup: 
 
     if "year" in df.columns:
         df["year"] = pd.to_numeric(df["year"], errors="coerce").astype("Int64")
+
+    # ── Step 10b: Transaction rows with an empty / unreadable value ──
+    # Such a row would be saved with an empty quantity, revenue or date and silently distort totals and the
+    # forecast. A normal Accurate export never has one (0 of 142,339 stored rows), so the file is refused
+    # with the rows listed instead (revisi uji program).
+    bad = []
+    for col, label in (("invoice_date", "Invoice Date"), ("quantity", "Quantity"), ("amount", "Amount")):
+        if col not in df.columns:
+            continue
+        for i in df.index[df[col].isna()]:
+            v = raw_vals[col].iloc[i]
+            shown = "is empty" if pd.isna(v) or str(v).strip() in ("", "-") else f'"{str(v).strip()[:30]}" is not valid'
+            bad.append((int(row_no.iloc[i]), f"{label} {shown}"))
+    if bad:
+        bad.sort()
+        stats["invalid_rows"] = len({r for r, _ in bad})
+        return {"df": None, "stats": stats, "invalid_rows": [f"row {r:,}".replace(",", ".") + f": {m}" for r, m in bad],
+                "errors": [f"Baris tidak valid: {stats['invalid_rows']} baris transaksi punya nilai kosong atau rusak."]}
 
     for sc in ["product_name", "description", "unit", "week", "month", "quarter"]:
         if sc in df.columns:
