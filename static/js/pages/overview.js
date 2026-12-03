@@ -127,8 +127,8 @@ function renderOvKpis() {
       s: `${covMed != null ? `median coverage ${covMed.toFixed(1)} wks` : 'coverage not available'}${withCost.length < rows.length ? ` · ${fmt(rows.length - withCost.length)} SKUs without cost` : ''}`,
       d: 'Stock on hand × unit cost, best-seller SKUs. Coverage = (stock + open PO) ÷ average weekly sales of the last 4 weeks.' },
     { k: 'acc', tone: 'blue', l: 'Forecast Error', v: acc && acc.all != null ? pct1(acc.all) : '--',
-      s: acc && acc.all != null ? `all SKUs combined, ${acc.weeks}-week holdout · per-SKU median ${pct1(acc.perSku)}` : 'Run Refresh forecast',
-      d: 'WMAPE on the holdout weeks (the model did not see them). All SKUs combined = error of the weekly total. Per-SKU median = the typical single SKU.',
+      s: acc && acc.all != null ? `all products, last ${acc.weeks} weeks · typical product ${pct1(acc.perSku)}` : 'Run Refresh forecast',
+      d: 'How far the forecast missed the last 8 weeks, made without seeing them. All products = error of the weekly total. Typical product = the middle value per product.',
       go: "switchTab('analysis');setSub('forecast')", t: 'Open the demand plan' },
   ].map(card).join('');
 }

@@ -7,7 +7,7 @@
        no status (no sales, no stock)   → Not classified   (All tab only)
      Every SKU is in exactly one group.
    - zeroReason(row): why an Understocked SKU has a recommendation of 0: the stock and incoming PO cover the
-     lead-time requirement, or the Holt forecast reaches 0 within the lead time (a forecast warning, not cover).
+     lead-time requirement, or the forecast reaches 0 within the lead time (a forecast warning, not cover).
    - explainSku(row): deterministic explanation built only from fields the API returns.
    - fetchRepl(): one cached /api/replenishment request (plus the weekly forecast map) shared by both pages.
    Nothing here changes a calculation: it groups and explains the values the API already computed. */
@@ -68,7 +68,7 @@ function zeroReasonText(r, settings) {
   if (z === 'forecast_zero') {
     const q = fcWeeks(r.sku) || [];
     const wk = q.findIndex(v => v === 0) + 1;
-    return `Forecast warning: the Holt forecast reaches 0 in week ${wk}, while sales in the last 4 weeks averaged ${r.avg_l4w != null ? fmt(r.avg_l4w) : '--'} units/week. The recommendation is 0 because of the forecast, not because stock covers demand. Check before skipping.`;
+    return `Forecast warning: the forecast reaches 0 in week ${wk}, while sales in the last 4 weeks averaged ${r.avg_l4w != null ? fmt(r.avg_l4w) : '--'} units/week. The recommendation is 0 because of the forecast, not because stock covers demand. Check before skipping.`;
   }
   if (z === 'sufficient') {
     return `Stock / incoming PO sufficient: stock and PO with an ETA within the ${L}-week lead time (${ROUND(r.inventory_position)}) cover lead-time demand ${ROUND(r.lt_demand_8w)} + safety stock ${ROUND(r.safety_stock)}.`;

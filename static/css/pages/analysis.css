@@ -91,6 +91,9 @@ th[aria-sort="ascending"] .th-sort,th[aria-sort="descending"] .th-sort{color:var
 .sm-h{display:flex;align-items:center;font-weight:600;margin:18px 0 8px}
 .sm-table td,.sm-table th{white-space:nowrap}
 .sm-table td:first-child{color:var(--text3)}
+.sm-table .sm-d{font-size:11px;font-weight:400;color:var(--text3);margin-top:2px}
+.sm-table .sm-tot{background:var(--surface2,rgba(127,127,127,.06))}
+.sm-table .sm-sep{border-left:2px solid var(--border)}
 .ms-table th.ms-part,.ms-table td.ms-part{background:var(--surface2);font-style:italic}
 .ms-table .ms-tot{border-left:1px solid var(--grid,rgba(0,0,0,.08))}
 .cell-sub{font-size:12px;font-weight:400;color:var(--text3)}

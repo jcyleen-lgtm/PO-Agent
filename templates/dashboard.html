@@ -25,7 +25,7 @@
 <div class="login-overlay" id="loginOverlay">
   <div class="login-art" aria-hidden="true">
     <div class="brand"><span class="logo" role="img" aria-label="preorder"><span class="logo-a">pre</span><span class="logo-b">order</span><svg class="logo-star" viewBox="-50 -50 100 100" aria-hidden="true" fill="currentColor"><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(45)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(90)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(135)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(180)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(225)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(270)"/><path d="M0-3C-3-17-10.5-31-10.5-38a10.5 10.5 0 1 1 21 0C10.5-31 3-17 0-3Z" transform="rotate(315)"/></svg></span></div>
-    <div class="copy"><h2>Know your <em class="hl">stock.</em> Predict your <em class="hl">needs.</em> Buy <em class="hl">smarter.</em></h2><p>Inventory &amp; Procurement Intelligence — demand forecasting with Holt's Double Exponential Smoothing.</p></div>
+    <div class="copy"><h2>Know your <em class="hl">stock.</em> Predict your <em class="hl">needs.</em> Buy <em class="hl">smarter.</em></h2><p>Inventory &amp; Procurement Intelligence — demand forecasting, stock coverage and what to order.</p></div>
   </div>
   <div class="login-panel">
     <form class="login-form" onsubmit="event.preventDefault();doLogin()">
@@ -78,7 +78,7 @@
 
   <div class="ov-row ov-row-2">
     <section class="card ov-panel" aria-labelledby="dmTitle">
-      <div class="card-header"><div><div style="display:flex;align-items:center"><h2 class="section-label" id="dmTitle">Demand — Actual vs Forecast</h2><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Weekly units, best-seller SKUs. Past weeks: actual sales next to the forecast for the same weeks from a model trained without them (holdout), so you see how close the forecast was. Then the forecast for the next 12 weeks. Preorder keeps only the latest forecast run, so earlier forecasts are not available.">i</span></div><div class="section-meta" id="dmMeta">Weekly units sold vs Holt's DES forecast</div></div><div class="legend"><span><i style="border-color:var(--chart-act);border-top-width:3px"></i>Actual</span><span><i style="border-color:var(--chart-fc);border-top-width:3px"></i>Forecast</span></div></div>
+      <div class="card-header"><div><div style="display:flex;align-items:center"><h2 class="section-label" id="dmTitle">Demand — Actual vs Forecast</h2><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Weekly units, best-seller SKUs. Past weeks: actual sales next to the forecast for the same weeks, made without seeing them, so you see how close the forecast was. Then the forecast for the next 12 weeks. Preorder keeps only the latest forecast run, so earlier forecasts are not available.">i</span></div><div class="section-meta" id="dmMeta">Weekly units sold vs forecast</div></div><div class="legend"><span><i style="border-color:var(--chart-act);border-top-width:3px"></i>Actual</span><span><i style="border-color:var(--chart-fc);border-top-width:3px"></i>Forecast</span></div></div>
       <div class="chart-wrap ov-chart-l" id="chDemWrap"><div class="loader-full"><span class="loading-spinner"></span> Loading…</div></div>
       <div class="dm-foot"><span id="dmStats" class="section-meta"></span><button class="link-btn" onclick="switchTab('analysis');setSub('forecast')">Demand plan →</button></div>
     </section>
@@ -123,7 +123,7 @@
       <div class="seg" id="rpStatus" role="group" aria-label="Status"><button data-v="" class="active">All status</button><button data-v="understocked">Understocked</button><button data-v="healthy">Healthy</button><button data-v="overstocked">Overstocked</button></div>
       <button class="chip-f chip-warn" id="rpWarn" aria-pressed="false" onclick="toggleWarnOnly()" title="SKUs with a warning: order-by date passed, out of stock with demand, best sellers that dropped out of the forecast, forecast reaching 0, late PO">⚠ Needs attention <span class="cnt" id="rpWarnCnt">0</span></button>
       <button class="chip-f" id="rpSysReco" aria-pressed="false" onclick="toggleSysReco()" title="Healthy SKUs whose forecast-based recommendation is above 0">System Recommended <span class="cnt" id="rpSysCnt">0</span></button>
-      <span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Each SKU is in exactly one group, from its inventory status:&#10;Order Now: Understocked. Recommended above 0: always in the order list (Mandatory). Recommended 0: the reason is shown (stock / incoming PO sufficient, or a forecast warning: the Holt forecast reaches 0); tick to add.&#10;Monitor: Healthy. No Action Needed: Overstocked. Both optional: tick to add to the order list.&#10;Not classified (no sales, no stock): All tab only.">i</span>
+      <span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Each SKU is in exactly one group, from its inventory status:&#10;Order Now: Understocked. Recommended above 0: always in the order list (Mandatory). Recommended 0: the reason is shown (stock / incoming PO sufficient, or a forecast warning: the forecast reaches 0); tick to add.&#10;Monitor: Healthy. No Action Needed: Overstocked. Both optional: tick to add to the order list.&#10;Not classified (no sales, no stock): All tab only.">i</span>
     </div>
     <div class="tab-note" id="rpTabNote"></div>
     <div class="tbl-wrap" id="rpTableWrap"><div class="loader-full"><span class="loading-spinner"></span> Loading...</div></div>
@@ -140,7 +140,7 @@
 <!-- ═══ TAB 3: PRODUCT ANALYSIS ═══ -->
 <div id="tab-analysis" class="tab-content">
   <div class="page-head">
-    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Stock &amp; Coverage = the stock today, how long it lasts and what to order. Demand Plan = the Holt&#39;s DES forecast against actual sales (monthly plan vs actual, weekly per product with accuracy). Sales = what was sold, per month and per product. What to buy is on Replenishment. Export Excel downloads the table of the current tab with every column.">i</span></h1></div>
+    <div><h1>Product Analysis<span class="info" id="anSub" tabindex="0" role="button" aria-label="More info" data-tip="Stock &amp; Coverage = the stock today, how long it lasts and what to order. Demand Plan = the forecast against actual sales (monthly plan vs actual, weekly per product with accuracy). Sales = what was sold, per month and per product. What to buy is on Replenishment. Export Excel downloads the table of the current tab with every column.">i</span></h1></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-brand" onclick="exportAnalysis()" title="Excel file of the table on the current tab, with every column"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export Excel</button>
     </div>
@@ -180,12 +180,12 @@
 
   <div id="sub-forecast" class="subpage">
   <div class="card">
-    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Actual vs Forecast</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="All forecasted best sellers together: actual weekly units, then the Holt's DES forecast for the next 12 weeks. Click a product below to see its own chart, accuracy and monthly plan.">i</span></div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
+    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Actual vs Forecast</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="All forecasted best sellers together: actual weekly units, then the forecast for the next 12 weeks. Click a product below to see its own chart, accuracy and monthly plan.">i</span></div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
     <div class="chart-wrap tall" id="projWrap"><canvas id="projChart"></canvas></div>
   </div>
   <div class="card" style="margin-bottom:18px">
     <div class="card-header" style="margin-bottom:12px;flex-wrap:wrap;gap:10px">
-      <div style="display:flex;align-items:center"><div class="section-label">Forecast vs Actual</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Monthly: plan = Holt's DES forecast summed per month. Months before the forecast start show the plan from a model trained WITHOUT those 8 weeks (holdout) next to the actual sales, so you can see how accurate it was. Variance = (actual − plan) ÷ plan. Click a plan number to see where it comes from. Weekly: one row per product with its trend and accuracy; click a row for its chart with a date filter.">i</span></div>
+      <div style="display:flex;align-items:center"><div class="section-label">Forecast vs Actual</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Monthly: plan = forecast added up per month. Test months (the last 8 weeks) show a forecast made without those weeks next to the actual sales, so you can see how accurate it was. Variance = (actual − plan) ÷ plan. Click a plan number to see where it comes from. Weekly: one row per product with its trend and accuracy; click a row for its chart with a date filter.">i</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="dpMetric"><button data-v="units" class="active">Units</button><button data-v="sales">Sales (Rp)</button></div><div class="seg" id="dpView"><button data-v="plan" class="active">Monthly</button><button data-v="weekly">Weekly</button></div></div>
     </div>
     <div id="dpPlanWrap"><div class="filter-bar"><input class="search-box" id="dpSearch" placeholder="Search SKU or product" oninput="renderPlan()"></div>
@@ -193,7 +193,7 @@
   </div>
   <div id="wkWrap" hidden>
   <div class="card">
-    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Forecast per Product</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="One row per forecasted best seller. Forecast/Wk = average Holt's DES forecast of the next 8 weeks. Trend per Week = Holt's trend component (units the forecast changes each week). MAPE = in-sample error (thesis metric); WMAPE = error on the last 8 weeks, forecast by a model that never saw them. Click a row for the chart.">i</span></div><div class="section-meta">Click a product for its chart, accuracy and monthly plan</div></div></div>
+    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Forecast per Product</div><span class="info" tabindex="0" role="button" aria-label="More info" data-tip="One row per forecasted best seller. Forecast/Wk = average forecast of the next 8 weeks. Trend per Week = units the forecast goes up or down each week. Error (history) = how far the model missed past sales; Error (last 8 wks) = how far the forecast missed the last 8 weeks, made without seeing them. Click a row for the chart.">i</span></div><div class="section-meta">Click a product for its chart, accuracy and monthly plan</div></div></div>
     <div class="filter-bar"><input class="search-box" id="weeklySearch" placeholder="Search SKU or product  ( / )" oninput="filterWeekly()">
       <div class="cdrop" data-id="weeklyTrend"><button class="cdrop-btn" onclick="toggleCdrop(this)"><span class="cdrop-label">All trends</span><svg class="cdrop-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="cdrop-menu"><div class="cdrop-opt active" data-val="" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>All trends</div><div class="cdrop-opt" data-val="up" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Rising</div><div class="cdrop-opt" data-val="stable" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Stable</div><div class="cdrop-opt" data-val="down" onclick="selectCdrop(this)"><span class="cdrop-dot"></span>Falling</div></div></div>
     </div>
@@ -202,10 +202,10 @@
   </div>
   <div class="card" style="display:none" id="skuDetailBox">
     <div class="card-header"><div><div class="section-label" id="skuDetailName"></div><div class="section-meta" id="skuInfo"></div></div><button class="btn btn-ghost" onclick="closeSkuDetail()">Close</button></div>
-    <div class="sku-range"><div class="pill-bar" id="skuRange"><button class="pill" data-r="4">4W</button><button class="pill" data-r="12">12W</button><button class="pill active" data-r="26">6M</button><button class="pill" data-r="0">All</button><button class="pill" data-r="custom">Custom</button></div>
+    <div class="sku-range"><div class="pill-bar" id="skuRange"><button class="pill" data-r="4">4W</button><button class="pill active" data-r="8">8W</button><button class="pill" data-r="12">12W</button><button class="pill" data-r="26">6M</button><button class="pill" data-r="0">All</button><button class="pill" data-r="custom">Custom</button></div>
       <div class="sku-custom" id="skuCustom" hidden><input type="date" id="skuFrom"><span class="text-dim">to</span><input type="date" id="skuTo"><button class="btn btn-ghost btn-sm" onclick="applySkuRange()">Apply</button></div>
       <span class="section-meta" id="skuRangeNote"></span>
-      <div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-3)"></i>Fitted (DES)</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast (next 12 weeks, always shown)</span></div></div>
+      <div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-3)"></i>Model fit</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast (next 12 weeks)</span></div></div>
     <div class="chart-wrap tall" id="skuChartWrap"><canvas id="skuChart"></canvas></div>
     <div class="mini-strip" id="skuFcKpis"></div>
     <div id="skuMonthly"></div>
@@ -281,7 +281,7 @@
       <div class="fc-text">
         <div class="fc-title">Forecast <span class="fc-pill fc-unknown" id="fcState">Checking…</span></div>
         <div class="fc-detail" id="fcDetail">&nbsp;</div>
-        <div class="fc-help">Holt's DES forecast, recommendations and warnings use the last refresh. <b>Refresh after uploading Sales Data, Food SKU List or Master SKU.</b> A confirmed sales import refreshes automatically; Stock Snapshot and Purchase Orders apply immediately and need no refresh.</div>
+        <div class="fc-help">The forecast, recommendations and warnings use the last refresh. <b>Refresh after uploading Sales Data, Food SKU List or Master SKU.</b> A confirmed sales import refreshes automatically; Stock Snapshot and Purchase Orders apply immediately and need no refresh.</div>
       </div>
     </div>
     <button class="btn btn-brand" onclick="refreshForecast()" id="btnRefresh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 2v6h-6M3 22v-6h6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>Refresh forecast</button>
