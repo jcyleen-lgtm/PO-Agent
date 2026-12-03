@@ -359,3 +359,36 @@ def warnings_summary(rows):
         for t in {w["type"] for w in ws}:
             ty[t] += 1
     return {"skus": n, "by_level": lv, "by_type": ty, "labels": WARNING_TYPES}
+
+
+# ── demand summary for the Replenishment drawer (revisi uji program) ──
+def _pct(a, b):
+    return round((a - b) / b * 100, 1) if b else None
+
+
+def demand_summary(weekly, last_week, monthly, last_sale, fc):
+    """Why the quantity makes sense from the sales side, in numbers the buyer can check:
+    last 4 complete weeks vs the 4 before, the last complete months, and what Holt's DES expects next.
+    weekly = {week_monday: units}; monthly = [(month_first_day, units, revenue)]; fc = forecast row."""
+    from datetime import timedelta, date as _d
+    if last_week is None:
+        return None
+    w8 = [last_week - timedelta(weeks=i) for i in range(7, -1, -1)]
+    q = [int(weekly.get(w, 0)) for w in w8]
+    l4, p4 = sum(q[4:]), sum(q[:4])
+    nxt = lambda m: _d(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    months = [{"month": str(m), "units": int(u or 0), "revenue": round(float(r or 0)),
+               "partial": bool(last_sale and last_sale < nxt(m) - timedelta(days=1))} for m, u, r in monthly]
+    full = [m for m in months if not m["partial"]]
+    fc_avg = fc.get("fc_avg_8w") if fc else None
+    return {
+        "weeks": [str(w) for w in w8], "weekly_units": q,
+        "last4": l4, "prev4": p4, "last4_change_pct": _pct(l4, p4),
+        "months": months[-3:],
+        "month_change_pct": _pct(full[-1]["units"], full[-2]["units"]) if len(full) >= 2 else None,
+        "forecast_avg_week": fc_avg, "actual_avg_week": round(l4 / 4, 1),
+        "forecast_vs_actual_pct": _pct(fc_avg, l4 / 4) if fc_avg is not None else None,
+        "trend_per_week": fc.get("trend") if fc else None,
+        "trend_direction": fc.get("trend_direction") if fc else None,
+        "forecast_next8": [round(float(x), 1) for x in ((fc or {}).get("forecast_data", {}).get("quantities") or [])[:8]],
+    }

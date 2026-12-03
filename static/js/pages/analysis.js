@@ -176,7 +176,7 @@ async function sdInvRow(sku){try{if(!(sdInvCache.pt===PT&&Date.now()-sdInvCache.
    'sales' (Sales tab): what was sold, per month and per week. Forecast charts live only in Demand Plan. */
 let sdMode='stock';
 async function openSkuDrawer(sku,mode){sdSku=sku;sdMode=mode||'stock';const m=document.getElementById('skuDrawer');m.hidden=false;document.getElementById('sdTitle').textContent=sku;document.getElementById('sdSub').textContent='';document.getElementById('sdBody').innerHTML='<div class="loader-full"><span class="loading-spinner"></span> Loading...</div>';
-try{if(!Object.keys(fcDataMap).length)await loadFcMap();const fc=fcDataMap[sku];const wantRepl=fc&&sdMode==='stock';
+try{if(!Object.keys(fcDataMap).length)await loadFcMap();if(sdMode==='sales'&&!msData)await loadMonthly();const fc=fcDataMap[sku];const wantRepl=fc&&sdMode==='stock';
 const [hr,repl,inv0]=await Promise.all([fetch(`/api/product/${encodeURIComponent(sku)}/history`).then(async r=>({ok:r.ok,j:await r.json()})),
  wantRepl?fetch(`/api/replenishment/sku/${encodeURIComponent(sku)}`).then(r=>r.ok?r.json():null).catch(()=>null):null,(invData||[]).find(x=>x.sku===sku)||sdInvRow(sku)]);
 if(sdSku!==sku)return;const d=hr.j;if(!hr.ok)throw new Error(d.detail||'Not found');const inv=inv0||{};

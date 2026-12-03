@@ -221,3 +221,23 @@ button.op-r:hover{border-color:var(--border)}
 .at-note{display:flex;gap:8px;align-items:flex-start;margin-top:14px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--amber-bg);color:var(--text2);font-size:13.5px}
 .at-note svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--amber)}
 .warn-filter{display:inline-block;margin-right:6px}
+
+/* Needs Attention v3: one header line per column, every column split in the same number of equal rows */
+.ov-attn .at-col{display:flex;flex-direction:column}
+.ov-attn .at-h{height:22px;line-height:22px;margin-bottom:10px;white-space:nowrap}
+.ov-attn .at-lvs,.ov-attn .at-types,.ov-attn .at-top{display:grid;grid-template-rows:repeat(var(--rows,5),minmax(64px,1fr));gap:8px;flex:1;margin:0}
+.ov-attn .at-total{margin:0;padding:0 14px;display:flex;align-items:center;gap:14px;border-radius:var(--radius-sm);background:var(--surface2)}
+.ov-attn .at-total .at-big{font-size:40px;line-height:1}
+.ov-attn .at-lv{flex:none;height:100%}
+/* Stock Status: larger rows that fill the card */
+.ov-panel:has(#ovStatus){display:flex;flex-direction:column}
+#ovStatus{display:flex;flex-direction:column;flex:1}
+#ovStatus .st-bar{height:22px;margin:6px 0 18px}
+#ovStatus .hl-legend{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:6px}
+#ovStatus .hl-item{font-size:18px;padding:12px 10px}
+#ovStatus .hl-item .hl-v{font-size:22px;font-weight:600}
+#ovStatus .hl-item .hl-p{font-size:15px}
+#ovStatus .hl-item .sw{width:12px;height:12px}
+#ovStatus .st-oos{font-size:15px}
+.ov-attn .at-lvs{grid-template-columns:1fr}
+.ov-attn .at-lv{width:100%}

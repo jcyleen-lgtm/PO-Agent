@@ -408,8 +408,9 @@ function renderOvAttention() {
   const lvl = r => lv.indexOf(r.warnings[0].level), q = x => String(x).replace(/'/g, "\\'");
   const top = rows.slice().sort((a, b) => lvl(a) - lvl(b) || (b.l4w_revenue || 0) - (a.l4w_revenue || 0)).slice(0, 5)
     .map(r => `<li><button onclick="${r.notForecasted ? `openSkuDrawer('${q(r.sku)}')` : `openReplSku('${q(r.sku)}')`}" title="${esc(r.warnings[0].text)}"><span class="tag tag-${WARN_LEVEL[r.warnings[0].level][1]}">${WARN_LEVEL[r.warnings[0].level][0]}</span><span class="at-p">${esc(r.product_name)}</span><span class="at-r">${esc(r.warnings[0].label)}${r.warnings.length > 1 ? ` · +${r.warnings.length - 1} more` : ''}</span></button></li>`).join('');
-  box.innerHTML = `<div class="at-grid">
-    <div class="at-col"><div class="at-total"><span class="at-big">${fmt(w.skus)}</span><span class="at-l">SKUs need attention<br><small>of ${fmt((d.results || []).length + (d.excluded || []).length)} best sellers</small></span></div><div class="at-lvs">${levels}</div></div>
+  const nRows = Math.max(5, (types.match(/<li>/g) || []).length, (top.match(/<li>/g) || []).length);
+  box.innerHTML = `<div class="at-grid" style="--rows:${nRows}">
+    <div class="at-col"><div class="at-h">By urgency</div><div class="at-lvs"><div class="at-total"><span class="at-big">${fmt(w.skus)}</span><span class="at-l">SKUs need attention<br><small>of ${fmt((d.results || []).length + (d.excluded || []).length)} best sellers</small></span></div>${levels}</div></div>
     <div class="at-col"><div class="at-h">By type <small>click to filter</small></div><ul class="at-types">${types}</ul></div>
     <div class="at-col"><div class="at-h">Most urgent</div><ul class="at-top">${top}</ul></div></div>` + noteH;
 }

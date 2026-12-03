@@ -1,6 +1,7 @@
 """Purchasing decisions: replenishment list, per-SKU plan detail, demand plan, planning settings."""
 
 import json
+from datetime import date, timedelta
 
 from fastapi import HTTPException
 
@@ -97,6 +98,10 @@ async def replenishment_sku(sku: str):
         lines = _fetch_po_lines(conn, sku).get(sku, [])
         cost = mt.unit_costs(conn, cfg, [sku]).get(sku)
         last_sale = sales_repo.last_sale_date(conn)
+        lw = sales_repo.last_complete_week(last_sale)
+        wk = {w: q for w, q, _ in sales_repo.weekly_for_sku(conn, sku, lw - timedelta(weeks=8))} if lw else {}
+        mo = sales_repo.monthly_for_sku(conn, sku, date(last_sale.year - (last_sale.month <= 3),
+                                                       (last_sale.month - 4) % 12 + 1, 1)) if last_sale else []
     fq, fw = fc["forecast_data"]["quantities"], fc["forecast_data"].get("weeks", [])
     plan = rp.plan_sku(int(cs or 0), lines, fq, fw, cfg)
     scen = []
@@ -116,6 +121,7 @@ async def replenishment_sku(sku: str):
             "forecast": {"weeks": fw, "quantities": fq, "fc_avg_8w": fc["fc_avg_8w"],
                          "trend_pct": fc["trend_pct"], "trend_class": fc["trend_class"]},
             "plan": plan,
+            "demand": rp.demand_summary(wk, lw, mo, last_sale, fc),
             "safety_stock_comparison": {
                 "policy": {"method": f"{round(cfg['ss_pct']*100)}% x forecast {cfg['ss_basis_weeks']} weeks",
                            "value": plan["safety_stock"], "used_in_recommendation": True},

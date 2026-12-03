@@ -66,7 +66,7 @@ const pr=p.projection||[];const row=(l,k,cls)=>`<tr><td>${l}</td>${pr.map(w=>{co
 const pol=(p.po_lines||[]);const sc=d.safety_stock_comparison||{};const b=lr.bucket?BUCKET[lr.bucket]:null;const why=lr.sku?explainSku(lr):['Not enough data to explain this recommendation.'];
 box.innerHTML=`<div class="drawer-head"><div><h2 class="drawer-title" id="rpdTitle">${esc(d.product_name)}</h2><div class="section-meta">${esc(d.sku)} · stock ${fmt(d.current_stock)} as of ${d.stock_date?dfmt(d.stock_date):'--'}</div><div class="drawer-tags">${statusBadge(lr.status)}${b?` <span class="tag tag-b-${b.tone}">${b.label}</span>`:''}${scopeTags(lr)}${replBadges(lr)}</div></div><button class="icon-btn" onclick="closeReplDetail()" aria-label="Close">✕</button></div>
 <div class="drawer-body">
-${warnBox(lr)}<div class="why-box"><div class="wb-h">Why</div><ul>${why.filter(t=>!/^Recommended [0-9.,]+ units = /.test(t)).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
+${warnBox(lr)}${demandBox(d.demand,lr,p)}<div class="why-box"><div class="wb-h">Why</div><ul>${why.filter(t=>!/^Recommended [0-9.,]+ units = /.test(t)).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
 <div class="reco-box"><div><div class="d-l">Recommended order</div><div class="reco-v">${fmt(p.reco_qty)} <small>units</small></div><div class="d-s">${uc?`≈ ${fmtRpS(p.reco_qty*uc.cost)}${uc.verified?'':' · cost unverified'}`:'no unit cost'}</div></div>
 <div class="reco-f">= lead-time demand <b>${fmt(Math.round(p.lt_demand))}</b> + safety stock <b>${fmt(Math.round(p.safety_stock))}</b> − stock and confirmed incoming <b>${fmt(Math.round(p.inventory_position))}</b>${p.reco_qty===0?' (never below 0)':''}</div></div>
 <div class="rp-when"><div><div class="d-l">Order by</div><div class="d-v">${p.order_by?(p.order_by_is_estimate?'not before ':'')+dfmt(p.order_by):'--'}${p.order_by_days!=null&&p.order_by_days<0?` <span class="tag" style="background:var(--red-bg);color:var(--red)">${fmt(-p.order_by_days)} days late</span>`:''}</div><div class="d-s">${p.stockout_week?`stock runs out in week ${p.stockout_week} (${dfmt(p.stockout_date)}) · ${p.lead_time_weeks}-week lead time`:'no stockout within 12 weeks'}</div></div><div><div class="d-l">Coverage</div><div class="d-v">${lr.coverage!=null?lr.coverage.toFixed(1)+' wks':'--'}</div><div class="d-s">(stock + open PO) ÷ avg weekly sales, last 4 weeks</div></div></div>
@@ -74,7 +74,7 @@ ${p.unconfirmed_incoming?`<div class="banner warn">${ICON.alert.replace('<svg','
 ${p.flags&&p.flags.length?`<div class="banner warn" >${ICON.alert.replace('<svg','<svg class="b-ico"')}<div>${p.flags.map(f=>({negative_stock:'Book stock is negative: projection starts at 0, the deficit is included in the order.',lead_time_beyond_horizon:'Lead time is longer than the 12-week forecast horizon: demand is capped at 12 weeks.',protection_beyond_horizon:'Lead time + review period exceeds the 12-week forecast: order-up-to is capped at 12 weeks.'}[f]||f)).join('<br>')}</div></div>`:''}
 ${pol.length?`<div class="section-label" style="font-size:16px;margin:16px 0 8px">Open PO (${pol.length})</div>`+`<div class="tbl-wrap"><table><thead><tr><th>Status</th><th class="r">Outstanding</th><th>ETA</th><th>Supplier</th></tr></thead><tbody>${pol.map(l=>`<tr><td>${poBadge(l.status||'pending')}</td><td class="r t-strong">${fmt(l.qty)}</td><td>${l.eta_source==='unknown'?'<span class="tag tag-warn">Unknown</span>':l.eta+(l.eta_source==='estimated'?' <span class="tag tag-info">est.</span>':'')+(l.overdue?' <span class="tag" style="background:var(--red-bg);color:var(--red)">overdue</span>':'')}${l.eta_week?` <span class="text-dim">(W${l.eta_week})</span>`:''}</td><td>${esc(l.supplier||'-')}</td></tr>`).join('')}</tbody></table></div>`:''}
 </div>
-<div class="drawer-foot"><button class="btn btn-ghost" onclick="closeReplDetail();openSkuDrawer('${sk}')">Full SKU detail (chart, accuracy) →</button><button class="btn btn-ghost" onclick="closeReplDetail()">Close</button></div>`;
+<div class="drawer-foot"><button class="btn btn-ghost" onclick="closeReplDetail();openSkuDrawer('${sk}','sales')">Sales detail →</button><button class="btn btn-ghost" onclick="closeReplDetail();goForecast('${sk}')">Forecast detail →</button><button class="btn btn-ghost" onclick="closeReplDetail()">Close</button></div>`;renderDemandChart(d.demand);
 }catch(e){box.innerHTML=`<div class="state state-error">${ICON.alert}<div><b>Could not load this SKU.</b><br>${esc(e.message)}</div><button class="btn btn-ghost" onclick="closeReplDetail()">Close</button></div>`}}
 
 /* Projected stock if the recommended order is placed today: one bar per week = stock left at the end of the week.
@@ -100,3 +100,31 @@ plugins:[{id:'lines',afterDatasetsDraw(ch){const y=ch.scales.y,x=ch.scales.x,{le
 const hl=(v,c,dash,t)=>{const py=y.getPixelForValue(v);g.strokeStyle=c;g.setLineDash(dash);g.lineWidth=1.5;g.beginPath();g.moveTo(left,py);g.lineTo(right,py);g.stroke();g.setLineDash([]);g.fillStyle=c;g.textAlign='left';g.fillText(t,left+44,py-5)};
 hl(rop,am,[6,4],'');hl(ss,gr,[2,4],'');
 if(S.arr){const px=x.getPixelForValue(S.arr),py=y.getPixelForValue(S.lv[S.arr]);g.fillStyle=cf;g.textAlign='center';g.font='600 11px Inter';g.fillText(`+${fmt(p.reco_qty)} arrives`,px,py-8)}g.restore()}}]})}
+
+/* Demand box (revisi uji program): why this quantity, from the sales side, in numbers the buyer can check.
+   Last 4 complete weeks vs the 4 before, the last complete months, and what Holt's DES expects next.
+   More detail: Sales detail (Analysis › Sales) and Forecast detail (Analysis › Demand Plan). */
+let dmChartObj=null;
+const dmArrow=v=>v==null?'<span class="text-dim">--</span>':`<b class="${v>5?'num-pos':v<-5?'num-neg':''}">${v>5?'▲':v<-5?'▼':'▶'} ${v>0?'+':''}${v}%</b>`;
+const dmDir=v=>v==null?'unknown':v>5?'rising':v<-5?'falling':'stable';
+function demandBox(dm,lr,p){if(!dm)return'';const mo=dm.months||[],full=mo.filter(m=>!m.partial),part=mo.find(m=>m.partial);
+const ml=m=>{const d=new Date(m.month+'T00:00:00');return`${MON_S[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`};
+const dir=dmDir(dm.last4_change_pct);
+const say=`Sales are <b>${dir}</b>: ${fmt(dm.last4)} units in the last 4 weeks${dm.last4_change_pct!=null?` (${dm.last4_change_pct>0?'+':''}${dm.last4_change_pct}% vs the 4 weeks before)`:''}. `+
+ (dm.forecast_avg_week!=null?`The forecast expects about <b>${fmt(Math.round(dm.forecast_avg_week))}/week</b> next. `:'')+
+ (p.reco_qty>0?`With ${fmt(lr.current_stock??0)} in stock${lr.coverage!=null?` (${lr.coverage.toFixed(1)} weeks)`:''}, <b>${fmt(p.reco_qty)} units</b> are needed to cover the ${p.lead_time_weeks}-week lead time plus safety stock.`:
+ `Stock and PO already cover the ${p.lead_time_weeks}-week lead time plus safety stock, so no order is needed now.`);
+const c=(l,v,s)=>`<div class="dm-c"><div class="d-l">${l}</div><div class="d-v">${v}</div><div class="d-s">${s}</div></div>`;
+const mCell=full.length>=2?c('Last 2 complete months',`${fmt(full[full.length-2].units)} → ${fmt(full[full.length-1].units)}`,`${ml(full[full.length-2])} → ${ml(full[full.length-1])} · ${dmArrow(dm.month_change_pct)}${part?` · ${ml(part)} so far: ${fmt(part.units)}`:''}`):c('Last months','--','not enough complete months');
+const tw=dm.trend_per_week;
+return`<div class="dm-box"><div class="wb-h">Demand — why this quantity</div><p class="dm-say">${say}</p><div class="dm-grid">
+${c('Last 4 weeks',`${fmt(dm.last4)} <small>units</small>`,`${fmt(dm.actual_avg_week)}/week · vs 4 weeks before (${fmt(dm.prev4)}): ${dmArrow(dm.last4_change_pct)}`)}
+${mCell}
+${c('Forecast next 8 weeks',dm.forecast_avg_week!=null?`${fmt(Math.round(dm.forecast_avg_week))}<small>/week</small>`:'--',`vs last 4 weeks: ${dmArrow(dm.forecast_vs_actual_pct)}${tw!=null?` · trend ${tw>0?'+':''}${Number(tw).toFixed(1)} units/wk`:''}`)}
+</div><div class="chart-wrap dm-ch"><canvas id="dmChart" aria-label="Units sold in the last 8 weeks and forecast for the next 8 weeks" role="img"></canvas></div>
+<div class="d-s">Bars: units sold per week (last 8 complete weeks) and the Holt's DES forecast (next 8 weeks, lighter).</div></div>`}
+function renderDemandChart(dm){const el=document.getElementById('dmChart');if(dmChartObj){dmChartObj.destroy();dmChartObj=null}if(!el||!dm||typeof Chart==='undefined')return;
+const w=dm.weeks.map(x=>{const d=new Date(x+'T00:00:00');return`${d.getDate()} ${MON_S[d.getMonth()]}`}),f=dm.forecast_next8||[];
+const labels=[...w,...f.map((_,i)=>'W+'+(i+1))],data=[...dm.weekly_units,...f.map(v=>Math.round(v))],c1=cv('--chart-1'),c2=cv('--chart-fc');
+const o=baseOpts(v=>fmt(v),x=>`${x.dataIndex<w.length?'Sold':'Forecast'}: ${fmt(x.parsed.y)} units`);o.scales.x.ticks={...o.scales.x.ticks,maxRotation:0,autoSkip:true,maxTicksLimit:8};
+dmChartObj=new Chart(el,{type:'bar',data:{labels,datasets:[{data,backgroundColor:data.map((_,i)=>i<w.length?c1:c2+'99'),borderRadius:4,maxBarThickness:22}]},options:o})}

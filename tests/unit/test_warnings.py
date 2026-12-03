@@ -80,3 +80,18 @@ def test_a_few_units_left_of_a_fast_seller_count_as_out_of_stock():
     big = {**ex, "avg_weekly_when_selling": 40}
     assert types(rp.sku_warnings(row(forecasted=False, current_stock=17883), CFG, excluded=big)) == \
         [("dropped_with_stock", "low")]
+
+
+def test_demand_summary_compares_complete_weeks_and_complete_months():
+    from datetime import date, timedelta
+    lw = date(2026, 11, 2)
+    weekly = {lw - timedelta(weeks=i): (100 if i < 4 else 80) for i in range(8)}
+    monthly = [(date(2026, 8, 1), 400, 4e6), (date(2026, 9, 1), 420, 4.2e6), (date(2026, 10, 1), 462, 4.6e6),
+               (date(2026, 11, 1), 90, 9e5)]
+    d = rp.demand_summary(weekly, lw, monthly, date(2026, 11, 7), {"fc_avg_8w": 110, "trend": 1.5,
+                                                                    "trend_direction": "up",
+                                                                    "forecast_data": {"quantities": [110] * 12}})
+    assert (d["last4"], d["prev4"], d["last4_change_pct"]) == (400, 320, 25.0)
+    assert [m["partial"] for m in d["months"]] == [False, False, True]          # Nov only up to the 7th
+    assert d["month_change_pct"] == 10.0                                          # Oct vs Sep, complete months
+    assert d["actual_avg_week"] == 100 and d["forecast_vs_actual_pct"] == 10.0 and len(d["forecast_next8"]) == 8

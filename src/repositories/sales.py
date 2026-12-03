@@ -192,3 +192,11 @@ def import_sales(prod_rows, sales, d1=None, d2=None):
         cur.close()
         conn.close()
     return inserted, food_rows, replaced
+
+
+def monthly_for_sku(conn, sku, start):
+    """[(first day of month, units, revenue)] for one SKU from `start` (revisi uji program)."""
+    return conn.execute(text("""
+            SELECT DATE_TRUNC('month', invoice_date)::date m, SUM(quantity), SUM(amount)
+            FROM sales WHERE sku=:s AND invoice_date >= :a GROUP BY m ORDER BY m
+        """), {"s": sku, "a": start}).fetchall()
