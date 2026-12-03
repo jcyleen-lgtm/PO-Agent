@@ -74,7 +74,7 @@ el.innerHTML=h+'</tbody></table></div>'}
 let invSeq=0;
 async function loadInventory(){const sort=cDropVal('invSort')||'priority',cat=PT,seq=++invSeq;invSortCol=null;try{const r=await fetch(`/api/inventory?sort=${sort}&product_type=${cat}&scope=${bsScope()}`);const d=await r.json();if(seq!==invSeq)return;invData=d.results||[];const sm=d.summary||{};if(!BS)invSummaryCache=d.summary||invSummaryCache;
 if(invData.length){document.getElementById('invKpis').style.display='block';countUp('ikUnder',sm.understocked||0,fmt);countUp('ikHealthy',sm.healthy||0,fmt);countUp('ikOver',sm.overstocked||0,fmt);
-const items=[{v:sm.understocked||0,color:'var(--c-red)'},{v:sm.healthy||0,color:'var(--c-green)'},{v:sm.overstocked||0,color:'var(--c-slate)'}];document.getElementById('invRings').innerHTML=concentricSvg(items,items.reduce((a,b)=>a+b.v,0))}
+const items=[{v:sm.understocked||0,color:'var(--c-red)'},{v:sm.healthy||0,color:'var(--c-green)'},{v:sm.overstocked||0,color:'var(--c-slate)'}];const cls=items.reduce((a,b)=>a+b.v,0),nc=invData.length-cls;document.getElementById('invRings').innerHTML=concentricSvg(items,cls)+(nc>0?`<div class="ring-note" title="No sales and no stock, so no coverage can be computed">+${fmt(nc)} not classified</div>`:'')}
 document.getElementById('invSub').setAttribute('data-tip',(BS?'Best-seller SKUs. ':'All products. ')+(d.stock_date?'Stock as of '+dfmt(d.stock_date)+'. ':'No stock data. ')+'Coverage = (stock + open PO) ÷ avg weekly sales of the last 4 weeks: ≤ 8 weeks Understocked · > 8–20 Healthy · > 20 Overstocked. Days of inventory = coverage × 7.');renderFresh(d.freshness);invPage=0;filterInv()}catch(e){document.getElementById('invTableWrap').innerHTML='<div class="empty-state">'+e.message+'</div>'}}
 function invFiltered(){const q=(document.getElementById('invSearch').value||'').toLowerCase(),s=cDropVal('invStatus');let f=invData;if(q)f=f.filter(r=>r.sku.toLowerCase().includes(q)||r.product_name.toLowerCase().includes(q));if(s)f=f.filter(r=>r.status===s);const mv=cDropVal('invMove');if(mv)f=f.filter(r=>r.movement===mv);return f}
 function filterInv(){invPage=0;const st=cDropVal('invStatus');document.querySelectorAll('.inv-legend .lg').forEach(b=>b.classList.toggle('on',b.dataset.status===st));renderInvTable(invFiltered())}
@@ -89,7 +89,7 @@ const INV_COLS=[
  {k:'coverage',l:'Coverage',t:'(Stock + open PO) ÷ avg weekly sales L4W, in weeks (× 7 = days of inventory)',v:r=>r.coverage,r:1},
  {k:'stock',l:'Stock',t:'Physical stock, latest snapshot',v:r=>r.current_stock,r:1},
  {k:'po',l:'Open PO',t:'Outstanding quantity on open purchase orders',v:r=>r.ongoing_po,r:1},
- {k:'avg',l:'Avg/Wk L4W',t:'Average weekly sales over the last 4 weeks',v:r=>r.avg_l4w,r:1},
+ {k:'avg',l:'Avg/week (4 wks)',t:'Average weekly sales over the last 4 weeks',v:r=>r.avg_l4w,r:1},
  {k:'move',l:'Movement',t:'Rank of avg weekly units, last 12 weeks: top 20% fast, next 50% medium, rest slow',v:r=>({fast:0,medium:1,slow:2,non_moving:3}[r.movement]??4)},
 ];
 let invSortCol=null,invSortDir=1;
@@ -105,8 +105,8 @@ let planData=null,planSeq=0,dpMetric='units',dpView='plan',whyKey=null;
 async function loadPlan(){const seq=++planSeq,pt=PT;if(planData&&planData._pt===pt){renderPlan();return}document.getElementById('dpTableWrap').innerHTML='<div class="loader-full"><span class="loading-spinner"></span> Loading...</div>';
 try{await fetchPlan();if(seq!==planSeq)return;renderPlan()}catch(e){document.getElementById('dpTableWrap').innerHTML='<div class="empty-state">'+esc(e.message)+'</div>'}}
 const mkey=w=>String(w).slice(0,7);
-function buildMonths(){const past=new Set(),fut=new Set();(planData.results||[]).forEach(p=>{(p.holdout.weeks||[]).forEach(w=>past.add(mkey(w)));(p.forecast.weeks||[]).forEach(w=>fut.add(mkey(w)))});
-planData._months=[...[...past].sort().map(k=>({k,past:true})),...[...fut].sort().map(k=>({k,past:false}))]}
+function buildMonths(){const past={},fut={};const add=(o,w)=>{const k=mkey(w);(o[k]=o[k]||new Set()).add(String(w).slice(0,10))};(planData.results||[]).forEach(p=>{(p.holdout.weeks||[]).forEach(w=>add(past,w));(p.forecast.weeks||[]).forEach(w=>add(fut,w))});
+const mk=(o,pa)=>Object.keys(o).sort().map(k=>({k,past:pa,weeks:[...o[k]].sort()}));planData._months=[...mk(past,true),...mk(fut,false)]}
 function mLabel(k){const [y,m]=k.split('-');return`${MON_S[+m-1]} ${y}`}
 function monthAgg(p,mo){const price=p.avg_price;const conv=q=>dpMetric==='units'?q:(price!=null?q*price:null);
 if(mo.past){const h=p.holdout;if(!h.actual||!h.forecast)return{none:true};let pl=0,ac=0,n=0;const wk=[];h.weeks.forEach((w,i)=>{if(mkey(w)===mo.k){pl+=h.forecast[i];ac+=h.actual[i];n++;wk.push(w)}});if(!n)return{empty:true};return{plan:conv(pl),act:conv(ac),n,weeks:wk}}
@@ -115,7 +115,7 @@ function fmtV(v){return v==null?'--':(dpMetric==='units'?fmt(Math.round(v)):fmtR
 function renderPlan(){if(!planData)return;const months=planData._months||[];const q=(document.getElementById('dpSearch').value||'').toLowerCase();let rows=planData.results||[];if(q)rows=rows.filter(p=>p.sku.toLowerCase().includes(q)||p.product_name.toLowerCase().includes(q));
 if(!(planData.results||[]).length){document.getElementById('dpTableWrap').innerHTML='<div class="empty-state">No forecast yet. Upload sales data and run Refresh forecast.</div>';return}
 const firstFut=months.findIndex(m=>!m.past);
-let h='<table class="dp-table"><thead><tr><th rowspan="2">Product</th>'+months.map((mo,i)=>`<th class="mo ${i===firstFut?'next':''} sep" colspan="${mo.past?3:1}">${mLabel(mo.k)}${mo.past?' <span class="tag tag-info" title="Forecast made without these weeks, compared with actual sales">test</span>':''}</th>`).join('')+'</tr><tr>'+months.map(mo=>mo.past?'<th class="sub sep">Plan</th><th class="sub">Actual</th><th class="sub">Var.</th>':'<th class="sub sep">Plan</th>').join('')+'</tr></thead><tbody>';
+let h='<table class="dp-table"><thead><tr><th rowspan="2">Product</th>'+months.map((mo,i)=>`<th class="mo ${i===firstFut?'next':''} sep" colspan="${mo.past?3:1}">${mLabel(mo.k)}${mo.past?' <span class="tag tag-info" title="Forecast made without these weeks, compared with actual sales">test</span>':''}<div class="sm-d" title="Weeks starting in this month (Monday to Sunday)">${wkSpan(mo.weeks)}</div></th>`).join('')+'</tr><tr>'+months.map(mo=>mo.past?'<th class="sub sep">Plan</th><th class="sub">Actual</th><th class="sub">Var.</th>':'<th class="sub sep">Plan</th>').join('')+'</tr></thead><tbody>';
 const tot=months.map(()=>({plan:0,act:0,ok:true}));
 rows.forEach(p=>{const w=p.holdout.wmape;h+=`<tr><td class="prod"><div class="p-name" title="${esc(p.product_name)}">${esc(p.product_name)}</div><div class="p-sku">${esc(p.sku)}${w!=null?` · <span title="How far the forecast missed the last 8 weeks">error ${fx(w,1)}%</span>`:''}</div></td>`;
 months.forEach((mo,i)=>{const a=monthAgg(p,mo);const key=p.sku+'|'+mo.k+'|'+(mo.past?'h':'f');const act=whyKey===key?'active':'';const sk=String(p.sku).replace(/'/g,"\\'");

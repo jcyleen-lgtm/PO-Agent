@@ -107,6 +107,7 @@ function renderOvKpis() {
   if (!el) return;
   const rows = ovRows, h = healthCounts(rows);
   const order = rows.filter(r => r.bucket === 'order'), m = order.filter(r => r.mandatory);
+  const sysN = rows.filter(r => r.sysReco).length;
   const units = m.reduce((a, r) => a + (r.reco_po || 0), 0), cost = m.reduce((a, r) => a + (r.unit_cost != null ? (r.reco_po || 0) * r.unit_cost : 0), 0);
   const withCost = rows.filter(r => r.unit_cost != null), val = withCost.reduce((a, r) => a + Math.max(r.current_stock || 0, 0) * r.unit_cost, 0);
   const covMed = median(rows.map(r => r.coverage).filter(v => v != null));
@@ -118,10 +119,10 @@ function renderOvKpis() {
   };
   el.innerHTML = [
     { k: 'total', tone: 'navy', l: 'Best-seller SKUs', v: fmt(h.total),
-      s: sc ? `${fmt(sc.skus)} of ${fmt(ovScope.skus_sold)} import SKUs (${fx(sc.share_of_skus_pct,1)}%) · ${fx(sc.revenue_pct,1)}% of revenue` : 'Pareto 80% of import revenue',
+      s: sc ? `forecasted, of ${fmt(sc.skus)} best sellers (${fx(sc.revenue_pct,1)}% of revenue)${sc.skus > h.total ? ` · ${fmt(sc.skus - h.total)} not forecasted, see Needs Attention` : ''}` : 'Pareto 80% of import revenue',
       d: 'SKUs that together make up 80% of import revenue (Pareto). Only these are forecasted.', go: "openReplBucket('all')", t: 'Open all best-seller SKUs in Replenishment' },
     { k: 'order', tone: 'red', l: 'Order Now', v: `${fmt(order.length)} <small>SKUs</small>`,
-      s: order.length ? `${fmt(m.length)} to order · ${fmt(units)} units${cost ? ` · ≈ ${fmtRpS(cost)}` : ''}` : 'Nothing to order',
+      s: order.length ? `${fmt(m.length)} to order · ${fmt(units)} units${cost ? ` · ≈ ${fmtRpS(cost)}` : ''}${order.length > m.length ? `<br>${fmt(order.length - m.length)} covered by open PO` : ''}${sysN ? `${order.length > m.length ? ' · ' : '<br>'}+${fmt(sysN)} more recommended (Monitor)` : ''}` : 'Nothing to order',
       d: 'Understocked SKUs (coverage ≤ 8 weeks). The recommended quantity is in Replenishment.', go: "openReplBucket('order')", t: 'Open the order list in Replenishment' },
     { k: 'value', tone: 'navy', l: 'Inventory Value', v: withCost.length ? fmtRpS(val) : '--',
       s: `${covMed != null ? `median coverage ${fx(covMed,1)} wks` : 'coverage not available'}${withCost.length < rows.length ? ` · ${fmt(rows.length - withCost.length)} SKUs without cost` : ''}`,
@@ -333,7 +334,7 @@ async function loadOvMonth(k) {
     const share = rev ? topRev / rev * 100 : null;
     box.innerHTML = `<div class="os-grid">
       <div class="os-c"><div class="op-l">Monthly sales${partial ? ` <span class="tag tag-info" title="Sales data ends ${dfmt(f.last_sale_date)}">to ${dfmt(f.last_sale_date)}</span>` : ''}</div><div class="os-v">${fmtRpS(rev)}</div><div class="op-d">${fmt(qty)} units · ${monthName(k)}</div></div>
-      <div class="os-c"><div class="op-l" title="Revenue of the top ${top.length} SKUs ranked by revenue ÷ total revenue of the month × 100">Best-seller revenue contribution</div><div class="os-v">${share != null ? fx(share,1) + '%' : '--'}</div><div class="op-d">Top ${top.length} products by revenue = ${fmtRpS(topRev)} of ${fmtRpS(rev)}</div></div>
+      <div class="os-c"><div class="op-l" title="Revenue of the top ${top.length} SKUs ranked by revenue ÷ total revenue of the month × 100">Top ${top.length} products' share of revenue</div><div class="os-v">${share != null ? fx(share,1) + '%' : '--'}</div><div class="op-d">Top ${top.length} products by revenue = ${fmtRpS(topRev)} of ${fmtRpS(rev)}</div></div>
     </div>
     <div class="chart-wrap os-chart"><canvas id="ovMonChart" aria-label="Monthly sales chart" role="img"></canvas></div>
     <details class="disc os-top"><summary>Best-selling products, ${monthName(k)} (ranked by revenue)</summary><ol class="top-list">${top.map(t => `<li><span class="tl-n" title="${esc(t.name)}">${esc(t.name)}</span><span class="tl-v">${fmtRpS(t.revenue)} <small>${rev ? fx(t.revenue / rev * 100,1) + '%' : ''}</small></span></li>`).join('') || '<li class="text-dim">No sales</li>'}</ol></details>`;
@@ -350,7 +351,7 @@ function renderOvMonthChart() {
   if (ovMonChartObj) ovMonChartObj.destroy();
   ovMonChartObj = new Chart(cvs, {
     type: 'bar',
-    data: { labels: ovMonths.map(m => new Date(m.k + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' })), datasets: [{ data: ovMonths.map(m => m.revenue), backgroundColor: ovMonths.map(m => m.k === ovMonthSel ? c1 : hexA(c3, .7)), borderRadius: 3, maxBarThickness: 22 }] },
+    data: { labels: ovMonths.map(m => MON_S[+m.k.slice(5, 7) - 1]), datasets: [{ data: ovMonths.map(m => m.revenue), backgroundColor: ovMonths.map(m => m.k === ovMonthSel ? c1 : hexA(c3, .7)), borderRadius: 3, maxBarThickness: 22 }] },
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { ...chartTip(), callbacks: { title: c => monthName(ovMonths[c[0].dataIndex].k), label: c => fmtRp(c.parsed.y) } } },
       scales: { x: { grid: { display: false }, border: { color: ct.grid }, ticks: { color: ct.tick, font: { ...ct.font, size: 10 }, maxRotation: 0 } }, y: { display: false, min: 0 } },

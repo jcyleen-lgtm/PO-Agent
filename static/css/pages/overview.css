@@ -155,7 +155,7 @@ button.op-r:hover{border-color:var(--border)}
 /* R8: 4 KPIs, stock status bar, Pareto + operational summary row, data strip */
 .kc .kc-v small{font-size:15px;font-family:var(--font);color:var(--text3);letter-spacing:0}
 .kc .kc-d{margin-top:4px;white-space:normal}
-.ov-row-2b{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.ov-row-2b{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .st-bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--seg);margin:4px 0 16px}
 .st-bar span{display:block;height:100%}
 .st-bar span+span{border-left:2px solid var(--surface)}

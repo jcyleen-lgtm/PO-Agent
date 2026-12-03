@@ -50,7 +50,7 @@ function demandSeries(plan, skuSet) {
   return { weeks, past, actual, holdoutFc: hfc, forecast: fc, skus, evaluated };
 }
 
-const wkLabel = w => { const d = new Date(w + 'T00:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) };
+const wkLabel = w => { const d = new Date(w + 'T00:00:00'); return `${d.getDate()} ${MON_S[d.getMonth()]}` };
 
 /* Over / under summary for the holdout weeks: forecast − actual per week. */
 function biasSummary(s) {

@@ -286,6 +286,15 @@ def _num(v, d=1):
     return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
 
 
+def _dmon(iso):
+    """'2026-09-14' -> '14 Sep 2026', the date format used in the tables."""
+    s = str(iso or "")[:10]
+    if len(s) != 10:
+        return s
+    mon = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()[int(s[5:7]) - 1]
+    return f"{int(s[8:10])} {mon} {s[:4]}"
+
+
 def _dmy(iso):
     """'2026-08-10' -> '10-08-2026' for warning texts."""
     s = str(iso or "")[:10]
@@ -304,7 +313,7 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
         why = _DROP_REASON.get(excluded.get("reason"), excluded.get("reason") or "no forecast")
         best = f"Best seller (rank {sc['rank']})" if sc.get("rank") else "Best seller"
         last = excluded.get("last_sale_week")
-        base = f"{best}, no forecast: {why}" + (f", last sale week of {_dmy(last)}" if last else "") + "."
+        base = f"{best}, no forecast: {why}" + (f", last sale week of {_dmon(last)}" if last else "") + "."
         # Stock that would not even last one week at the SKU's own usual sales rate cannot explain weeks
         # without any sale, so it counts as out of stock (e.g. 1 unit left of a SKU that sold 300/week).
         usual = excluded.get("avg_weekly_when_selling")
@@ -326,7 +335,7 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
     d = row.get("order_by_days")
     if reco > 0 and d is not None and d < 0 and not row.get("order_by_is_estimate"):
         out.append(_w("order_by_passed", "critical",
-                      f"Order-by date {_dmy(row.get('order_by'))} passed {-d} day{'s' if d != -1 else ''} ago; "
+                      f"Order now: it was due {_dmon(row.get('order_by'))}; "
                       f"{_num(reco)} units still needed. Stock runs out before a new order can arrive."))
     fc = row.get("fc_avg_weekly") or 0
     if stock <= 0 and (row.get("confirmed_incoming") or 0) == 0 and fc > 0:

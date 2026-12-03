@@ -180,7 +180,7 @@
 
   <div id="sub-forecast" class="subpage">
   <div class="card">
-    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Actual vs Forecast</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="All forecasted best sellers together: actual weekly units, then the forecast for the next 12 weeks. Click a product below to see its own chart, accuracy and monthly plan.">i</span></div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
+    <div class="card-header"><div><div style="display:flex;align-items:center"><div class="section-label">Weekly sales and forecast</div><span class="info" id="dpTip" tabindex="0" role="button" aria-label="More info" data-tip="All forecasted best sellers together: actual weekly units, then the forecast for the next 12 weeks. Click a product below to see its own chart, accuracy and monthly plan.">i</span></div><div class="section-meta"><span id="projMeta">Weekly units, import SKUs</span></div></div><div class="legend"><span><i style="border-color:var(--chart-1)"></i>Actual</span><span><i class="dash" style="border-color:var(--chart-2)"></i>Forecast</span></div></div>
     <div class="chart-wrap tall" id="projWrap"><canvas id="projChart"></canvas></div>
   </div>
   <div class="card" style="margin-bottom:18px">
@@ -220,7 +220,7 @@
       <div id="invRings"></div>
       <div class="inv-legend">
         <button class="lg" data-status="understocked" onclick="legendFilter('understocked')"><div class="lg-l"><span class="sw" style="background:var(--c-red)"></span>Understocked</div><div class="lg-v" id="ikUnder">--</div><div class="lg-h">≤ 8 weeks of stock</div></button>
-        <button class="lg" data-status="healthy" onclick="legendFilter('healthy')"><div class="lg-l"><span class="sw" style="background:var(--c-green)"></span>Healthy</div><div class="lg-v" id="ikHealthy">--</div><div class="lg-h">&gt; 8–20 weeks of stock</div></button>
+        <button class="lg" data-status="healthy" onclick="legendFilter('healthy')"><div class="lg-l"><span class="sw" style="background:var(--c-green)"></span>Healthy</div><div class="lg-v" id="ikHealthy">--</div><div class="lg-h">8–20 weeks of stock</div></button>
         <button class="lg" data-status="overstocked" onclick="legendFilter('overstocked')"><div class="lg-l"><span class="sw" style="background:var(--c-slate)"></span>Overstocked</div><div class="lg-v" id="ikOver">--</div><div class="lg-h">&gt; 20 weeks of stock</div></button>
       </div>
     </div>
