@@ -61,3 +61,32 @@ tr.row-nofc td{background:var(--surface2)}
 .dm-c .d-s{font-size:12.5px;line-height:1.4}
 .dm-ch{height:150px;margin:12px 0 4px}
 .dm-box>.d-s{font-size:12.5px;color:var(--text3)}
+
+/* Demand box v2: four equal "months" of 4 weeks */
+.dm-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;margin-bottom:4px}
+.dm-head .wb-h{font-size:15px;margin:0}
+.dm-say{margin:0 0 10px;font-size:14px}
+.dm-grid{grid-template-columns:repeat(4,1fr)}
+.dm-c .d-l{font-size:12.5px}
+.dm-c .d-v{font-size:19px;white-space:nowrap}.dm-c .d-v span{font-size:12px;font-weight:600;margin-left:4px}
+.dm-c.dm-fc{background:color-mix(in srgb,var(--chart-fc) 14%,var(--surface))}
+.dm-ch{height:120px;margin:10px 0 0}
+
+/* drawer v3: calendar months, order calculation, coverage now vs after order */
+.dm-grid{grid-template-columns:repeat(4,1fr)}
+.dm-c .d-s{font-size:12px;color:var(--text3)}
+.dm-c.dm-tot{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--text3)}
+.dm-leg{display:flex;gap:14px;font-size:12px;color:var(--text3);margin-top:4px}.dm-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ob-box,.cv-box{border-radius:var(--radius-sm);padding:14px 16px;margin:12px 0}
+.ob-box{background:var(--accent-bg,#eef0ff)}
+.ob-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:10px}
+.ob-date{font-size:18px;font-weight:600;margin:2px 0}
+.ob-calc{width:100%;border-collapse:collapse;font-size:14px}
+.ob-calc td{padding:5px 4px;border-top:1px solid var(--grid,rgba(0,0,0,.08))}
+.ob-calc .ob-s{width:18px;color:var(--text3);font-weight:600}
+.ob-calc tr.ob-res td{font-weight:700;border-top:2px solid var(--text3)}
+.cv-box{background:var(--surface2)}
+.cv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cv-c{background:var(--surface);border-radius:8px;padding:10px 12px}
+.cv-c .d-v{font-size:19px;font-weight:600}.cv-c .d-v small{font-size:12px;font-weight:400;color:var(--text3)}
+.cv-c.cv-after{box-shadow:inset 0 0 0 1.5px var(--accent,var(--blue))}
