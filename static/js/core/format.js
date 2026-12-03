@@ -7,4 +7,6 @@ function hexA(hex,a){const h=hex.replace('#','');const r=parseInt(h.substr(0,2),
 const fmtRpS=n=>{if(n==null)return'--';const a=Math.abs(n);return a>=1e9?'Rp '+(n/1e9).toFixed(2).replace('.',',')+' M':a>=1e6?'Rp '+(n/1e6).toFixed(1).replace('.',',')+' jt':fmtRp(n)};
 const MON_S=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dfmt=iso=>{if(!iso)return'--';const d=new Date(iso+'T00:00:00');return`${d.getDate()} ${MON_S[d.getMonth()]} ${d.getFullYear()}`};
+/* DD-MM-YYYY, for date ranges written as numbers. */
+const dnum=iso=>{if(!iso)return'--';const [y,m,d]=String(iso).slice(0,10).split('-');return`${d}-${m}-${y}`};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

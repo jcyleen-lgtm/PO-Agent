@@ -90,3 +90,8 @@ tr.row-nofc td{background:var(--surface2)}
 .cv-c{background:var(--surface);border-radius:8px;padding:10px 12px}
 .cv-c .d-v{font-size:19px;font-weight:600}.cv-c .d-v small{font-size:12px;font-weight:400;color:var(--text3)}
 .cv-c.cv-after{box-shadow:inset 0 0 0 1.5px var(--accent,var(--blue))}
+
+/* Demand: 8 weeks sold vs 8 weeks forecast, months as a line; order calculation subtotal */
+.dm-grid.dm-2{grid-template-columns:repeat(2,1fr)}
+.dm-months{font-size:13px;color:var(--text2,var(--text3));margin:8px 2px 2px}
+.ob-calc tr.ob-sub td{font-weight:600;border-top:1.5px solid var(--text3)}

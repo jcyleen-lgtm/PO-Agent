@@ -387,7 +387,7 @@ function openReplSku(sku) { const r = (replData && replData.results || []).find(
 const LEVEL_HINT = { critical: 'Order-by date passed, order still recommended', high: 'Out of stock with demand, no stock arriving',
   medium: 'Check the forecast or the open PO', low: 'Demand stopped, no order needed' };
 const TYPE_LEVEL = { order_by_passed: 'critical', out_of_stock_demand: 'high', dropped_out_of_stock: 'high',
-  forecast_zero: 'medium', po_attention: 'medium', dropped_with_stock: 'low' };
+  forecast_zero: 'medium', forecast_check: 'medium', po_attention: 'medium', dropped_with_stock: 'low' };
 function renderOvAttention() {
   const box = document.getElementById('ovAttnBody'), d = replData;
   if (!box || !d) return;
