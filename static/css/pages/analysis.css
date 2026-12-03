@@ -97,3 +97,20 @@ th[aria-sort="ascending"] .th-sort,th[aria-sort="descending"] .th-sort{color:var
 td small,.m-v small{font-size:.72em;font-weight:400;color:var(--text3)}
 #anSeg button{white-space:nowrap}
 .ms-table .w-sku,#weeklyTableWrap .w-sku{white-space:nowrap}
+/* SKU drawer v2 (stock / sales modes) */
+.sd-ans{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.sda{background:var(--surface2);border-radius:var(--radius-sm);padding:14px 16px}
+.sda .d-v{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:4px 0}
+.sda .d-v small{font-size:13px;font-weight:400;color:var(--text3)}
+.sda .d-s{font-size:13px;color:var(--text3);line-height:1.4}
+.sda.sda-reco{background:var(--blue-bg,#eef2ff)}.sda.sda-reco .d-v{color:var(--accent,var(--blue))}
+.sda.sda-bad .d-v{color:var(--red)}
+.sd-how{margin:14px 0;border:1px solid var(--grid,rgba(0,0,0,.08));border-radius:var(--radius-sm);padding:10px 14px}
+.sd-how summary{cursor:pointer;font-weight:600;font-size:15px}
+.sd-how-b{margin-top:12px}.sd-how .sd-calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sd-how .sda .d-v{font-size:20px}
+.sd-h{font-weight:600;font-size:16px;margin:16px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sd-ch{height:220px}
+.sd-links{display:flex;gap:18px;margin-top:14px}
+.sd-lists{margin-top:6px}
+@media(max-width:900px){.sd-ans,.sd-how .sd-calc{grid-template-columns:repeat(2,1fr)}}

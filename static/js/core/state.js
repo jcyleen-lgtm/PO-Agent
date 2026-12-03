@@ -5,7 +5,7 @@ let lastTrend=null,lastAgg=null,lastProj=null,lastSku=null;
 let weeklyData=[],invData=[],fcDataMap={},invSummaryCache=null;
 let weeklyPage=0,invPage=0;
 const PAGE_SIZE=50;
-let anSub='sales';
+let anSub='stock';
 let PT='import',BS=true;
 // Stockwise scope: imported best sellers only (food sales are kept out of the system)
 const bsScope=()=>BS?'bestseller':'all';
