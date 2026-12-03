@@ -101,7 +101,7 @@ def test_forecast_far_above_recent_sales_asks_to_check_before_ordering():
     # the SKU from the uji program: forecast 262/week after a short spike, last 4 weeks 141/week, test error 85.5%
     ws = rp.sku_warnings(row(reco_po=2296, fc_avg_weekly=261.7, avg_l4w=141, holdout_wmape=85.5), CFG, [260] * 12, [])
     assert types(ws) == [("forecast_check", "medium")]
-    assert "1.9× recent sales" in ws[0]["text"] and "85.5%" in ws[0]["text"] and "2296 units" in ws[0]["text"]
+    assert "1,9× recent sales" in ws[0]["text"] and "85,5%" in ws[0]["text"] and "2.296 units" in ws[0]["text"]
     # a large test error alone does not trigger it (most weekly series are lumpy)
     assert rp.sku_warnings(row(reco_po=100, fc_avg_weekly=11, avg_l4w=10, holdout_wmape=90), CFG, [11] * 12, []) == []
     # nothing to order: no warning

@@ -59,3 +59,20 @@
   .tabs-count,.seg,.pill-bar{border-radius:20px}
   .os-grid{gap:16px}
 }
+
+/* Audit #5 (phones): nothing wider than the screen, and the order bar takes one compact row. */
+@media(max-width:768px){
+  .ov-chips{max-width:100%}
+  .ov-chips .chip{height:auto;min-height:36px;padding:6px 14px;white-space:normal;flex-wrap:wrap;max-width:100%;line-height:1.35}
+  .date-in{max-width:100%}
+  .date-in input{width:100%;min-width:0;box-sizing:border-box}
+  .upload-card{min-width:0;overflow-wrap:anywhere}
+  .sel-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;padding:10px 14px}
+  .sel-bar .sb-note{display:none}
+  .sel-bar .sb-v{font-size:17px}
+  .sel-bar .sb-l{font-size:12px}
+  .sel-bar .btn{grid-column:1/-1;justify-content:center;min-height:38px}
+  .ob-calc{table-layout:fixed}
+  .ob-calc td:nth-child(2){overflow-wrap:anywhere}
+  .ob-calc td.r{width:72px}
+}

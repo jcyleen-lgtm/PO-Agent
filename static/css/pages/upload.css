@@ -22,7 +22,7 @@
 .group-h{font-size:15px;font-weight:400;color:var(--text3);margin:32px 0 12px}
 .step-n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--primary);color:var(--on-primary);font-size:13px;font-weight:500;margin-right:8px;vertical-align:2px}
 .upload-card .btn svg{width:14px;height:14px;margin-right:6px}
-.upload-card .u-help{display:block;font-size:12.5px;line-height:1.45;color:var(--text3);margin-top:12px;text-align:left}
+.upload-card .u-help{display:block;font-size:13px;line-height:1.5;color:var(--text3);margin:12px auto 0;text-align:center;max-width:56ch}
 .upload-card .u-help b{font-weight:600;color:var(--text2,var(--text3))}
 .fc-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px;flex-wrap:wrap}
 .fc-main{display:flex;gap:16px;align-items:flex-start;flex:1;min-width:280px}
@@ -40,3 +40,8 @@
 .fc-panel #btnRefresh svg{width:14px;height:14px;margin-right:6px}
 .err-fix{margin-top:6px;font-size:13px;color:var(--text3)}
 .err-list{margin:6px 0 0 18px;font-size:12.5px;color:var(--text3)}
+
+/* Audit #11: less empty space in the upload cards */
+body .upload-card{padding:24px 24px 20px}
+body .upload-card .icon-tile{margin-bottom:12px}
+body .upload-card .u-title{margin-bottom:14px}

@@ -118,13 +118,13 @@ function renderOvKpis() {
   };
   el.innerHTML = [
     { k: 'total', tone: 'navy', l: 'Best-seller SKUs', v: fmt(h.total),
-      s: sc ? `${fmt(sc.skus)} of ${fmt(ovScope.skus_sold)} import SKUs (${sc.share_of_skus_pct}%) · ${sc.revenue_pct}% of revenue` : 'Pareto 80% of import revenue',
+      s: sc ? `${fmt(sc.skus)} of ${fmt(ovScope.skus_sold)} import SKUs (${fx(sc.share_of_skus_pct,1)}%) · ${fx(sc.revenue_pct,1)}% of revenue` : 'Pareto 80% of import revenue',
       d: 'SKUs that together make up 80% of import revenue (Pareto). Only these are forecasted.', go: "openReplBucket('all')", t: 'Open all best-seller SKUs in Replenishment' },
     { k: 'order', tone: 'red', l: 'Order Now', v: `${fmt(order.length)} <small>SKUs</small>`,
       s: order.length ? `${fmt(m.length)} to order · ${fmt(units)} units${cost ? ` · ≈ ${fmtRpS(cost)}` : ''}` : 'Nothing to order',
       d: 'Understocked SKUs (coverage ≤ 8 weeks). The recommended quantity is in Replenishment.', go: "openReplBucket('order')", t: 'Open the order list in Replenishment' },
     { k: 'value', tone: 'navy', l: 'Inventory Value', v: withCost.length ? fmtRpS(val) : '--',
-      s: `${covMed != null ? `median coverage ${covMed.toFixed(1)} wks` : 'coverage not available'}${withCost.length < rows.length ? ` · ${fmt(rows.length - withCost.length)} SKUs without cost` : ''}`,
+      s: `${covMed != null ? `median coverage ${fx(covMed,1)} wks` : 'coverage not available'}${withCost.length < rows.length ? ` · ${fmt(rows.length - withCost.length)} SKUs without cost` : ''}`,
       d: 'Stock on hand × unit cost, best-seller SKUs. Coverage = (stock + open PO) ÷ average weekly sales of the last 4 weeks.' },
     { k: 'acc', tone: 'blue', l: 'Forecast Error', v: acc && acc.all != null ? pct1(acc.all) : '--',
       s: acc && acc.all != null ? `all products, last ${acc.weeks} weeks · typical product ${pct1(acc.perSku)}` : 'Run Refresh forecast',
@@ -171,7 +171,7 @@ function renderPriority() {
   const covCell = r => {
     if (r.coverage == null) return '<span class="text-dim">no sales</span>';
     const tone = r.status === 'understocked' ? 'red' : r.status === 'overstocked' ? 'slate' : 'green';
-    return `<div class="cov"><span class="cov-v t-${tone}">${r.coverage.toFixed(1)} wks</span><span class="cov-bar"><span class="cb-${tone}" style="width:${Math.min(100, r.coverage / O * 100).toFixed(1)}%"></span></span></div>`;
+    return `<div class="cov"><span class="cov-v t-${tone}">${fx(r.coverage,1)} wks</span><span class="cov-bar"><span class="cb-${tone}" style="width:${Math.min(100, r.coverage / O * 100).toFixed(1)}%"></span></span></div>`;
   };
   let h = `<div class="tbl-wrap"><table class="ro-table pr-table"><thead><tr><th>SKU</th><th>Product</th><th>Status</th><th class="r">Stock</th>
     <th title="(stock + open PO) ÷ average weekly sales of the last 4 weeks">Coverage</th><th class="r" title="Open PO quantity still to arrive">Incoming PO</th>
@@ -268,14 +268,14 @@ function renderOvPareto() {
   if (!document.getElementById('ovParChart')) wrap.innerHTML = '<canvas id="ovParChart" aria-label="Pareto curve of import revenue" role="img"></canvas>';
   const ct = getCT(), cf = cv('--chart-fc'), red = cv('--c-red'), cut = d.pareto.skus, n = d.skus_sold;
   const p = d.period || {};
-  document.getElementById('paMeta').innerHTML = `<b>${fmt(cut)}</b> of ${fmt(n)} import SKUs (${d.pareto.share_of_skus_pct}%) give <b>${d.pareto.revenue_pct}%</b> of import revenue${p.start ? ` · ${dfmt(p.start)} – ${dfmt(p.end)}` : ''}`;
+  document.getElementById('paMeta').innerHTML = `<b>${fmt(cut)}</b> of ${fmt(n)} import SKUs (${fx(d.pareto.share_of_skus_pct,1)}%) give <b>${fx(d.pareto.revenue_pct,1)}%</b> of import revenue${p.start ? ` · ${dfmt(p.start)} – ${dfmt(p.end)}` : ''}`;
   if (ovParChartObj) ovParChartObj.destroy();
   ovParChartObj = new Chart(document.getElementById('ovParChart'), {
     type: 'line',
     data: { datasets: [{ data: [{ x: 0, y: 0 }, ...pts], borderColor: cf, backgroundColor: cf, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, tension: 0, fill: false }] },
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', axis: 'x', intersect: false }, parsing: false,
-      plugins: { legend: { display: false }, tooltip: { ...chartTip(), callbacks: { title: c => `Top ${fmt(c[0].parsed.x)} SKUs`, label: c => `${c.parsed.y.toFixed(1)}% of import revenue` } } },
+      plugins: { legend: { display: false }, tooltip: { ...chartTip(), callbacks: { title: c => `Top ${fmt(c[0].parsed.x)} SKUs`, label: c => `${fx(c.parsed.y,1)}% of import revenue` } } },
       scales: {
         x: { type: 'linear', min: 0, max: n, grid: { display: false }, border: { color: ct.grid }, ticks: { color: ct.tick, font: ct.font, callback: v => fmt(v) }, title: { display: true, text: 'SKU rank (highest revenue first)', color: ct.tick, font: ct.font } },
         y: { min: 0, max: 100, grid: { color: ct.grid }, border: { display: false }, ticks: { color: ct.tick, font: ct.font, stepSize: 20, callback: v => v + '%' } },
@@ -333,10 +333,10 @@ async function loadOvMonth(k) {
     const share = rev ? topRev / rev * 100 : null;
     box.innerHTML = `<div class="os-grid">
       <div class="os-c"><div class="op-l">Monthly sales${partial ? ` <span class="tag tag-info" title="Sales data ends ${dfmt(f.last_sale_date)}">to ${dfmt(f.last_sale_date)}</span>` : ''}</div><div class="os-v">${fmtRpS(rev)}</div><div class="op-d">${fmt(qty)} units · ${monthName(k)}</div></div>
-      <div class="os-c"><div class="op-l" title="Revenue of the top ${top.length} SKUs ranked by revenue ÷ total revenue of the month × 100">Best-seller revenue contribution</div><div class="os-v">${share != null ? share.toFixed(1) + '%' : '--'}</div><div class="op-d">Top ${top.length} products by revenue = ${fmtRpS(topRev)} of ${fmtRpS(rev)}</div></div>
+      <div class="os-c"><div class="op-l" title="Revenue of the top ${top.length} SKUs ranked by revenue ÷ total revenue of the month × 100">Best-seller revenue contribution</div><div class="os-v">${share != null ? fx(share,1) + '%' : '--'}</div><div class="op-d">Top ${top.length} products by revenue = ${fmtRpS(topRev)} of ${fmtRpS(rev)}</div></div>
     </div>
     <div class="chart-wrap os-chart"><canvas id="ovMonChart" aria-label="Monthly sales chart" role="img"></canvas></div>
-    <details class="disc os-top"><summary>Best-selling products, ${monthName(k)} (ranked by revenue)</summary><ol class="top-list">${top.map(t => `<li><span class="tl-n" title="${esc(t.name)}">${esc(t.name)}</span><span class="tl-v">${fmtRpS(t.revenue)} <small>${rev ? (t.revenue / rev * 100).toFixed(1) + '%' : ''}</small></span></li>`).join('') || '<li class="text-dim">No sales</li>'}</ol></details>`;
+    <details class="disc os-top"><summary>Best-selling products, ${monthName(k)} (ranked by revenue)</summary><ol class="top-list">${top.map(t => `<li><span class="tl-n" title="${esc(t.name)}">${esc(t.name)}</span><span class="tl-v">${fmtRpS(t.revenue)} <small>${rev ? fx(t.revenue / rev * 100,1) + '%' : ''}</small></span></li>`).join('') || '<li class="text-dim">No sales</li>'}</ol></details>`;
     renderOvMonthChart();
   } catch (e) {
     if (seq !== ovMonthSeq) return;

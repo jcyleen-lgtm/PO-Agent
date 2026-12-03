@@ -15,21 +15,24 @@ const oR=await fetch(url);if(!oR.ok)throw new Error('Overview request failed ('+
 const p=ov.period||{},pp=ov.prev_period||{};
 document.getElementById('periodInfo').innerHTML=p.start?`${{import:'Import products',food:'Food products',all:'All products'}[PT]} · <b>${dnum(p.start)} – ${dnum(p.end)}</b> (${p.days} days) · compared with ${dnum(pp.start)} – ${dnum(pp.end)}`:'Business overview';
 const k=ov.kpis||{},cmp=ov.comparison||{};
-countUp('kpiSales',k.total_sales||0,fmt);countUp('kpiRevenue',k.revenue||0,fmtRp);countUp('kpiAvgWeekly',k.avg_weekly_sales||0,fmt);countUp('kpiActive',k.active_products||0,fmt);countUp('kpiTrending',k.trending_up||0,fmt);
+countUp('kpiSales',k.total_sales||0,fmt);countUp('kpiRevenue',k.revenue||0,fmtRpS);document.getElementById('kpiRevenue').title=fmtRp(k.revenue||0);countUp('kpiAvgWeekly',k.avg_weekly_sales||0,fmt);countUp('kpiActive',k.active_products||0,fmt);countUp('kpiTrending',k.trending_up||0,fmt);
 setCmp('cmpSales',cmp.total_sales);setCmp('cmpRevenue',cmp.revenue);setCmp('cmpAvgWeekly',cmp.avg_weekly_sales);setCmp('cmpActive',cmp.active_products);
 const aggTxt=p.aggregation==='day'?'per day':'per period';
 salesAggTxt={day:'per day',week:'per week (week starting)',month:'per month'}[p.aggregation]||aggTxt;
-const trend=ov.trend||[];lastTrend=trend.length?trend:null;lastAgg=p.aggregation;if(lastTrend)renderTrend(trend,p.aggregation);
+/* Audit #7: a week that only has 1-3 days inside the period would show as a fake dip, so it is left out of
+   the chart (the KPIs above still count every day). */
+let trend=ov.trend||[];if(p.aggregation==='week'&&p.start&&p.end){const d0=new Date(p.start+'T00:00:00'),d1=new Date(p.end+'T00:00:00');const inDays=t=>{const a=new Date(String(t.date).slice(0,10)+'T00:00:00'),b=new Date(a.getTime()+6*864e5);return Math.round((Math.min(b,d1)-Math.max(a,d0))/864e5)+1};const kept=trend.filter(t=>inDays(t)>=4);salesAggTxt+=kept.length<trend.length?` · ${trend.length-kept.length} short week${trend.length-kept.length>1?'s':''} (under 4 days in the period) not shown`:'';trend=kept}
+lastTrend=trend.length?trend:null;lastAgg=p.aggregation;if(lastTrend)renderTrend(trend,p.aggregation);
 
 
 }catch(e){document.getElementById('periodInfo').textContent='Error · '+e.message}}
-function setCmp(id,v){const el=document.getElementById(id);if(!el)return;if(v==null){el.textContent='';el.className='kpi-cmp';return}el.className='kpi-cmp '+(v>0?'up':v<0?'down':'');el.textContent=`${v>0?'↑':v<0?'↓':'→'} ${Math.abs(v)}% vs previous`}
+function setCmp(id,v){const el=document.getElementById(id);if(!el)return;if(v==null){el.textContent='';el.className='kpi-cmp';return}el.className='kpi-cmp '+(v>0?'up':v<0?'down':'');el.textContent=`${v>0?'↑':v<0?'↓':'→'} ${fx(Math.abs(v),1)}% vs previous`}
 /* Sales Trend (revisi uji program): one chart, Units or Revenue, instead of two charts side by side. */
 let salesMetric='units',salesAggTxt='';
 function renderTrend(data,agg){const cvs=document.getElementById('trendChart');if(!cvs||!data)return;const ctx=cvs.getContext('2d');if(salesChartObj)salesChartObj.destroy();if(revChartObj){revChartObj.destroy();revChartObj=null}
 const rev=salesMetric==='revenue';const labels=data.map(d=>{const x=new Date(String(d.date).slice(0,10)+'T00:00:00');if(agg==='month')return`${MON_S[x.getMonth()]} ${String(x.getFullYear()).slice(2)}`;return`${x.getDate()} ${MON_S[x.getMonth()]}${agg==='week'?' '+String(x.getFullYear()).slice(2):''}`});const c=cv(rev?'--chart-1':'--chart-4');
 document.getElementById('chTrendMeta').textContent=`${rev?'Revenue (Rp)':'Units sold'}, ${salesAggTxt}`;
-salesChartObj=new Chart(ctx,{type:'line',data:{labels,datasets:[{data:data.map(d=>rev?d.revenue:d.quantity),borderColor:c,backgroundColor:areaFill(ctx,c),fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,pointBackgroundColor:c,borderWidth:2}]},options:baseOpts(v=>rev?'Rp'+(v/1e6).toFixed(0)+'M':fmt(v),x=>rev?fmtRp(x.parsed.y):fmt(x.parsed.y)+' units')})}
+salesChartObj=new Chart(ctx,{type:'line',data:{labels,datasets:[{data:data.map(d=>rev?d.revenue:d.quantity),borderColor:c,backgroundColor:areaFill(ctx,c),fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,pointBackgroundColor:c,borderWidth:2}]},options:baseOpts(v=>rev?fmtRpS(v):fmt(v),x=>rev?fmtRp(x.parsed.y):fmt(x.parsed.y)+' units')})}
 /* kept for settings.js (theme change re-draws the charts) */
 function renderRevChart(data,agg){renderTrend(data,agg)}
 function renderSalesChart(){}
@@ -38,9 +41,11 @@ document.querySelectorAll('#salesMetric button').forEach(b=>b.addEventListener('
 function renderProjection(rows){const spark=(rows||[]).map(r=>r.sparkline||[]).filter(a=>a.length);const n=spark.length?Math.max(...spark.map(a=>a.length)):0;const actual=Array(n).fill(0);spark.forEach(a=>{const off=n-a.length;a.forEach((v,i)=>actual[off+i]+=Number(v)||0)});
 const inSet=new Set((rows||[]).map(r=>r.sku));const fq=Object.values(fcDataMap).filter(f=>inSet.has(f.sku)).map(f=>(f.forecast_data&&f.forecast_data.quantities)||[]).filter(a=>a.length);const m=fq.length?Math.max(...fq.map(a=>a.length)):0;const forecast=Array(m).fill(0);fq.forEach(a=>a.forEach((v,i)=>forecast[i]+=Number(v)||0));
 if(!n&&!m){lastProj=null;document.getElementById('projWrap').innerHTML='<div class="empty-state">No weekly data or forecast results yet.</div>';return}
-lastProj={actual,forecast};renderProjChart()}
+const fw=(Object.values(fcDataMap).find(f=>inSet.has(f.sku)&&f.forecast_data&&(f.forecast_data.weeks||[]).length)||{}).forecast_data;lastProj={actual,forecast,w0:fw?String(fw.weeks[0]).slice(0,10):null};renderProjChart()}
 function renderProjChart(){if(!lastProj)return;let cvs=document.getElementById('projChart');if(!cvs){document.getElementById('projWrap').innerHTML='<canvas id="projChart"></canvas>';cvs=document.getElementById('projChart')}const ctx=cvs.getContext('2d');if(projChartObj)projChartObj.destroy();const{actual,forecast}=lastProj;const n=actual.length,m=forecast.length;
-const labels=[...actual.map((_,i)=>`W-${n-i}`),...forecast.map((_,i)=>`W+${i+1}`)];
+/* Audit #8: dates (week starting) instead of W-8 … W+12, the same as the other charts. Actual weeks end the week before the forecast starts. */
+const w0=lastProj.w0?new Date(lastProj.w0+'T00:00:00'):null,wl=k=>{if(!w0)return k<0?`W${k}`:`W+${k+1}`;const d=new Date(w0.getTime()+k*7*864e5);return`${d.getDate()} ${MON_S[d.getMonth()]}`};
+const labels=[...actual.map((_,i)=>wl(i-n)),...forecast.map((_,i)=>wl(i))];
 const aData=[...actual,...Array(m).fill(null)];const fData=n?[...Array(n-1).fill(null),actual[n-1],...forecast]:[...forecast];
 const c1=cv('--chart-1'),c2=cv('--chart-2');
 projChartObj=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Actual',data:aData,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:2,spanGaps:false},{label:'Forecast',data:fData,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:0,pointHoverRadius:4,borderWidth:2,spanGaps:false}]},options:baseOpts(v=>fmt(v),c=>`${c.dataset.label}: ${fmt(Math.round(c.parsed.y))} units`)})}

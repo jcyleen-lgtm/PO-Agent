@@ -86,9 +86,9 @@ function explainSku(r, settings) {
 
   // 1. Status (the group comes from it)
   if (r.status === 'understocked' || r.status === 'healthy') {
-    out.push(`Coverage ${r.coverage != null ? r.coverage.toFixed(1) + ' weeks' : '--'}: ${r.status === 'understocked' ? `${st.understock_weeks || 8} weeks or less, Understocked` : `between ${st.understock_weeks || 8} and ${st.overstock_weeks || 20} weeks, Healthy`}.`);
+    out.push(`Coverage ${r.coverage != null ? fx(r.coverage,1) + ' weeks' : '--'}: ${r.status === 'understocked' ? `${st.understock_weeks || 8} weeks or less, Understocked` : `between ${st.understock_weeks || 8} and ${st.overstock_weeks || 20} weeks, Healthy`}.`);
   } else if (r.status === 'overstocked') {
-    out.push(r.coverage != null ? `Coverage ${r.coverage.toFixed(1)} weeks is above ${st.overstock_weeks || 20} weeks: no need to reorder.`
+    out.push(r.coverage != null ? `Coverage ${fx(r.coverage,1)} weeks is above ${st.overstock_weeks || 20} weeks: no need to reorder.`
       : 'Stock without sales in the last 4 weeks: no need to reorder.');
   }
 

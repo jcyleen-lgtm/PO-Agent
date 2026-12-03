@@ -242,10 +242,10 @@
 <div id="tab-po" class="tab-content">
   <div class="page-head"><div><h1>PO Tracking<span class="info" tabindex="0" role="button" aria-label="More info" data-tip="Which goods have arrived and which have not, per PO line, from the purchasing PO list.&#10;&#10;Type the quantity that actually arrived in Received: full = Complete, less = Partial (still open), more = Over. If the rest will never come, use Close short.&#10;&#10;Open lines older than 60 days since the PO date get a warning. All orders go through one agent, so lead time is measured per PO line (each shop ships separately).">i</span></h1></div></div>
   <div class="card kpi-strip" style="margin-bottom:18px">
-    <div class="kpi-cell"><div class="kpi-label">Open POs</div><div class="kpi-value skel" id="poOpen">--</div><div class="kpi-help" id="poOpenSub">PO numbers with goods still to come</div></div>
+    <div class="kpi-cell"><div class="kpi-label">Open PO Lines</div><div class="kpi-value skel" id="poOpen">--</div><div class="kpi-help" id="poOpenSub">PO numbers with goods still to come</div></div>
     <div class="kpi-cell"><div class="kpi-label" title="Ordered minus received on open lines">Incoming Units</div><div class="kpi-value skel" id="poIncoming">--</div><div class="kpi-help" id="poIncomingSub">units still to arrive</div></div>
     <div class="kpi-cell"><div class="kpi-label" title="ETA has passed and goods are still outstanding">Overdue ETA</div><div class="kpi-value skel" id="poOverdue" style="color:var(--red)">--</div><div class="kpi-help">open lines past their ETA</div></div>
-    <div class="kpi-cell"><div class="kpi-label" id="poAgingL" title="Open lines whose PO date is more than 60 days ago">Open &gt; 60 Days</div><div class="kpi-value skel" id="poAging" style="color:var(--amber)">--</div><div class="kpi-help">follow up with the agent</div></div>
+    <div class="kpi-cell"><div class="kpi-label" id="poAgingL" title="Open lines whose PO date is more than 60 days ago">Open &gt; 60 Days</div><div class="kpi-value skel" id="poAging" style="color:var(--amber)">--</div><div class="kpi-help">follow up with the supplier</div></div>
     <div class="kpi-cell"><div class="kpi-label" title="PO date → receipt date, all received lines">Actual Lead Time</div><div class="kpi-value skel" id="poLead">--</div><div class="kpi-help" id="poLeadSub">median</div></div>
   </div>
   <div class="card" id="poSection">

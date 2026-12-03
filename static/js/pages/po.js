@@ -3,7 +3,7 @@
 let poPeriod=null,poNum='all';
 let poData=[],poMode='all',poView='po',poPage=0,poWarnDays=60,poOpenSku=new Set(),poByNum=new Map();
 const PO_GROUPS_PER_PAGE=12,NO_PO='(no PO number)';
-const poMo=d=>d==null?'--':(d/30.4).toFixed(1);
+const poMo=d=>d==null?'--':fx(d/30.4,1);
 const todayIso=()=>{const t=new Date();t.setMinutes(t.getMinutes()-t.getTimezoneOffset());return t.toISOString().slice(0,10)};
 const jsq=v=>String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 const PO_COLORS={pending:['var(--amber)','var(--amber-bg)'],partial:['var(--link)','var(--blue-bg)'],received:['var(--green)','var(--green-bg)'],completed:['var(--green)','var(--green-bg)'],closed:['var(--amber)','var(--amber-bg)'],cancelled:['var(--red)','var(--red-bg)'],superseded:['var(--text3)','var(--surface2)']};
@@ -30,12 +30,12 @@ function skuBtn(sku){return`<button class="link-btn" style="font-size:14px;margi
 async function loadPoList(){try{const r=await fetch('/api/po/list?status=all');const d=await readJson(r);if(!r.ok)throw new Error(d.detail||'PO list failed');poData=d.data||[];poWarnDays=d.aging_warn_days||60;poIndex();
 document.getElementById('poAgingL').innerHTML=`Open &gt; ${poWarnDays} Days`;document.querySelector('#poStatusSeg [data-v="aging"]').innerHTML=`&gt; ${poWarnDays} days`;renderPoTable()}catch(e){console.error('PO list:',e);document.getElementById('poEmpty').textContent=e.message;document.getElementById('poEmpty').style.display='block'}}
 async function loadPoSummary(){try{const r=await fetch('/api/po/summary');const d=await readJson(r);if(!r.ok)throw new Error(d.detail||'PO summary failed');
-countUp('poOpen',d.open_po_numbers??d.open_pos??0,fmt);document.getElementById('poOpenSub').textContent=`${fmt(d.open_pos||0)} open lines`;
+/* Audit #10: count open lines, so lines without a PO number are not shown as '0 open POs'. */countUp('poOpen',d.open_pos??0,fmt);{const pn=d.open_po_numbers??0;document.getElementById('poOpenSub').textContent=pn?`${fmt(pn)} PO number${pn>1?'s':''}`:'lines without a PO number';}
 countUp('poIncoming',d.outstanding_qty||0,fmt);countUp('poOverdue',d.overdue||0,fmt);countUp('poAging',d.aging||0,fmt);
 document.getElementById('poIncomingSub').textContent=`units still to arrive${d.eta_unknown?` · ${d.eta_unknown} lines without ETA`:''}`;
 const lt=d.lead_time||{},defD=(d.default_lead_time_weeks||8)*7,pl=document.getElementById('poLead');pl.classList.remove('skel');
 if(lt.available){pl.textContent=`${Math.round(lt.median_days??lt.avg_days)} days`;pl.style.color=(lt.p90_days||0)>defD?'var(--amber)':'';document.getElementById('poLeadSub').textContent=`median · p90 ${lt.p90_days} d · plan assumes ${defD} d`}
-else{pl.textContent=`${d.default_lead_time_weeks} weeks`;pl.style.color='';document.getElementById('poLeadSub').textContent='default assumption (no receipts yet)'}
+else{pl.textContent=`${d.default_lead_time_weeks} weeks`;pl.style.color='';document.getElementById('poLeadSub').textContent='setting used by the plan · not measured yet (no receipts)'}pl.previousElementSibling.textContent=lt.available?'Actual Lead Time':'Lead Time Used';
 const f=d.fulfillment||{},so=d.stockout_rate||{};const card=(on,l,v,sub)=>`<div class="perf-card ${on?'on':''}"><div class="p-l">${l}</div><div class="p-v">${on?v:'<span class="tag tag-mute">Not enough data</span>'}</div><div class="p-s">${sub}</div></div>`;
 const sup=(lt.by_supplier||[]).filter(x=>x.std_days!=null);
 document.getElementById('perfGrid').innerHTML=card(f.available,'PO Fill Rate',f.rate_pct+'%',f.available?`Received ÷ ordered (over-delivery capped), ${fmt(f.po_lines)} due lines · ${fmt(f.short_lines||0)} short, ${fmt(f.over_lines||0)} over`:'Needs received quantities on PO lines that are due.')

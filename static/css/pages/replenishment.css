@@ -95,3 +95,9 @@ tr.row-nofc td{background:var(--surface2)}
 .dm-grid.dm-2{grid-template-columns:repeat(2,1fr)}
 .dm-months{font-size:13px;color:var(--text2,var(--text3));margin:8px 2px 2px}
 .ob-calc tr.ob-sub td{font-weight:600;border-top:1.5px solid var(--text3)}
+/* Audit #1: keep every column, including Units to order, inside the card at 1280px+: the product column wraps
+   its tags under the SKU instead of growing to fit them on one line. */
+#rpTableWrap .ro-table td:nth-child(2){width:300px;max-width:300px}
+#rpTableWrap .p-name{min-width:0;max-width:300px}
+#rpTableWrap .p-sku{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+#rpTableWrap .ro-table th,#rpTableWrap .ro-table td{padding-left:10px;padding-right:10px}

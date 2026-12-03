@@ -98,7 +98,7 @@ def test_explanations_use_given_numbers_only(result):
     c = " ".join(result["C"]["why"])
     assert "Forecast warning" in c and "week 4" in c and "43,8" in c and "not because stock covers demand" in c
     assert "System Recommended" in " ".join(result["E"]["why"])
-    assert "26.0 weeks" in " ".join(result["G"]["why"])
+    assert "26,0 weeks" in " ".join(result["G"]["why"])
 
 
 def test_fallback_when_data_is_missing(result):

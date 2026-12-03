@@ -277,6 +277,15 @@ FORECAST_CHECK_WMAPE = 50     # test error % above which the warning text mentio
 FORECAST_CHECK_RATIO = 1.5    # forecast avg/week vs average of the last 4 weeks
 
 
+def _num(v, d=1):
+    """Indonesian number for warning texts: 1234.5 -> '1.234,5', 141.0 -> '141'."""
+    if v is None:
+        return "--"
+    v = round(float(v), d)
+    s = f"{v:,.{d}f}" if v != int(v) else f"{int(v):,}"
+    return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
 def _dmy(iso):
     """'2026-08-10' -> '10-08-2026' for warning texts."""
     s = str(iso or "")[:10]
@@ -301,14 +310,14 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
         usual = excluded.get("avg_weekly_when_selling")
         practically_out = stock <= 0 or (usual is not None and usual > 0 and stock < usual)
         if practically_out:
-            left = (f" Only {stock} unit{'s' if stock != 1 else ''} left (usually ~{usual:g}/week)." if stock > 0
+            left = (f" Only {_num(stock)} unit{'s' if stock != 1 else ''} left (usually ~{_num(usual)}/week)." if stock > 0
                     else f" Stock {stock}.")
-            po_txt = f" Open PO: {open_po} units." if open_po > 0 else " No open PO."
+            po_txt = f" Open PO: {_num(open_po)} units." if open_po > 0 else " No open PO."
             out.append(_w("dropped_out_of_stock", "medium" if open_po > 0 else "high",
                           base + left + " Likely a stockout, not lost demand: decide manually." + po_txt))
         else:
             out.append(_w("dropped_with_stock", "low",
-                          base + f" {stock} units in stock: demand seems to have stopped, no order needed."))
+                          base + f" {_num(stock)} units in stock: demand seems to have stopped, no order needed."))
         return out
 
     if not row.get("forecasted"):
@@ -318,18 +327,18 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
     if reco > 0 and d is not None and d < 0 and not row.get("order_by_is_estimate"):
         out.append(_w("order_by_passed", "critical",
                       f"Order-by date {_dmy(row.get('order_by'))} passed {-d} day{'s' if d != -1 else ''} ago; "
-                      f"{reco} units still needed. Stock runs out before a new order can arrive."))
+                      f"{_num(reco)} units still needed. Stock runs out before a new order can arrive."))
     fc = row.get("fc_avg_weekly") or 0
     if stock <= 0 and (row.get("confirmed_incoming") or 0) == 0 and fc > 0:
         out.append(_w("out_of_stock_demand", "high",
-                      f"Out of stock; forecast {fc}/week; no PO arriving within the {lt}-week lead time."))
+                      f"Out of stock; forecast {_num(fc)}/week; no PO arriving within the {lt}-week lead time."))
     q = [float(x or 0) for x in (forecast_qty or [])][:lt]
     if row.get("status") == "understocked" and reco == 0 and q and any(v == 0 for v in q) \
             and (row.get("avg_l4w") or 0) > 0:
         wk = next(i for i, v in enumerate(q) if v == 0) + 1
         out.append(_w("forecast_zero", "medium",
                       f"Recommendation is 0 because the forecast reaches 0 in week {wk}, "
-                      f"yet it still sells {row.get('avg_l4w')}/week. Check before skipping."))
+                      f"yet it still sells {_num(row.get('avg_l4w'))}/week. Check before skipping."))
     # Display-only sanity check: the order still comes from the forecast, the user is asked to check it when the
     # forecast runs far above recent sales (e.g. after a short spike). A large test error is added as context only:
     # on its own it would flag most SKUs (lumpy weekly sales), so it does not trigger the warning.
@@ -340,12 +349,12 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
     if reco > 0 and above:
         parts = []
         if above:
-            parts.append(f"forecast {fc:g}/week is {fc / l4w:.1f}× recent sales ({l4w:g}/week)")
+            parts.append(f"forecast {_num(fc)}/week is {_num(fc / l4w)}× recent sales ({_num(l4w)}/week)")
         if unreliable:
-            parts.append(f"it missed the last 8 weeks by {hw:g}%")
+            parts.append(f"it missed the last 8 weeks by {_num(hw)}%")
         txt = "; ".join(parts)
         out.append(_w("forecast_check", "medium",
-                      txt[0].upper() + txt[1:] + f". Check before ordering {reco} units."))
+                      txt[0].upper() + txt[1:] + f". Check before ordering {_num(reco)} units."))
     late = [l for l in (po_lines or []) if l.get("overdue")]
     no_eta = row.get("unconfirmed_incoming") or 0
     if late or no_eta:
@@ -353,9 +362,9 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
         if late:
             n = sum(l["qty"] for l in late)
             est = any(l.get("eta_source") == "estimated" for l in late)
-            parts.append(f"{len(late)} PO line(s), {n} units, past {'estimated ' if est else ''}ETA")
+            parts.append(f"{len(late)} PO line(s), {_num(n)} units, past {'estimated ' if est else ''}ETA")
         if no_eta:
-            parts.append(f"{no_eta} units on PO without ETA (not counted)")
+            parts.append(f"{_num(no_eta)} units on PO without ETA (not counted)")
         out.append(_w("po_attention", "medium", "; ".join(parts) + ". Confirm with the supplier."))
     out.sort(key=lambda x: WARNING_LEVELS.index(x["level"]))
     return out
