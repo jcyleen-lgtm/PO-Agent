@@ -31,7 +31,7 @@ document.getElementById('skuDetailName').textContent=d.product_name;const ho=d.h
 const accH=ho.wmape!=null?`${accLabel(ho.wmape)} <span class="text-dim">on the last 8 weeks</span>`:`<span class="text-dim">${ho.reason==='insufficient_history'?'not enough history to test':'not tested yet — Refresh forecast'}</span>`;
 document.getElementById('skuInfo').innerHTML=`${esc(d.sku)} · ${accH}`;
 if(document.getElementById('sdSub')&&sdMode==='forecast'){document.getElementById('sdTitle').textContent=d.product_name;document.getElementById('sdSub').innerHTML=`${esc(d.sku)} · ${accH}`}
-document.getElementById('skuMape').textContent=d.mape!=null?`Error on history (MAPE, thesis metric): ${pct1(d.mape)} · how far the model missed the ${d.training_weeks||'past'} weeks it was fitted on.`:'';
+document.getElementById('skuMape').textContent=d.mape!=null?`Error of the grey line on history (MAPE, thesis metric): ${pct1(d.mape)} · average over ${d.training_weeks||'all past'} weeks; weeks with very low sales push this number up.`:'';
 renderSkuChart();
 const fcq=d.forecast_data.quantities;const fc4=fcq.slice(0,4).reduce((a,b)=>a+b,0),fc8=fcq.slice(0,8).reduce((a,b)=>a+b,0),fc12=fcq.reduce((a,b)=>a+b,0),fcAvg=fcq.length?fc12/fcq.length:0;
 const cell=(l,v,c='',tip='')=>`<div${tip?` title="${esc(tip)}"`:''}><div class="m-l">${l}</div><div class="m-v ${c}">${v}</div></div>`;
@@ -51,15 +51,17 @@ const aw=d.actual_data.weeks,fw=d.forecast_data.weeks;const win=skuWindow(aw);
 if(!win.idx.length){document.getElementById('skuRangeNote').textContent='';wrap.innerHTML=`<div class="empty-state">No sales data between these dates (${esc(win.label)}). This product has actual sales from ${aw.length?wkFmt(aw[0]):'--'} to ${aw.length?wkFmt(aw[aw.length-1]):'--'}; pick a period inside it.</div>`;return}
 if(!document.getElementById('skuChart'))wrap.innerHTML='<canvas id="skuChart"></canvas>';const ctx=document.getElementById('skuChart').getContext('2d');
 const pick=a=>win.idx.map(i=>a[i]);const lastIn=win.idx[win.idx.length-1]===aw.length-1;
-const hf=(d.holdout&&d.holdout.holdout_forecast)||[],hfull=aw.map((_,i)=>{const k=i-(aw.length-hf.length);return k>=0?hf[k]:null});
-const aw2=pick(aw),aq=pick(d.actual_data.quantities),fq=pick(hfull),fcq=lastIn?d.forecast_data.quantities:[],fw2=lastIn?fw:[];
+/* Grey line = the model's forecast for each past week, made the week before (Holt one-step-ahead, the values
+   MAPE is computed on). It follows sold up and down, so the two lines can be compared over any period. */
+const aw2=pick(aw),aq=pick(d.actual_data.quantities),fq=pick(d.fitted_data.quantities),fcq=lastIn?d.forecast_data.quantities:[],fw2=lastIn?fw:[];
 const all=[...aw2,...fw2];const af=[...aq,...fw2.map(()=>null)],ff=[...fq,...fw2.map(()=>null)],fc2=[...aw2.map(()=>null)];if(fcq.length){fc2[fc2.length-1]=aq[aq.length-1];fc2.push(...fcq)}
 const yMax=Math.max(1,...[...aq,...fq,...fcq].filter(v=>v!=null))*1.15;const c1=cv('--chart-1'),c2=cv('--chart-2'),c3=cv('--chart-3');
 const o=baseOpts(v=>fmt(v),c=>c.parsed.y==null?null:`${c.dataset.label}: ${fmt(Math.round(c.parsed.y))}`);o.scales.y.max=Math.ceil(yMax);
 o.scales.x.ticks={...o.scales.x.ticks,maxRotation:0,autoSkip:true,maxTicksLimit:all.length<=16?all.length:12};
 o.plugins.tooltip.callbacks.title=c=>`Week of ${wkFmt(all[c[0].dataIndex])}${c[0].dataIndex>=aw2.length?' · forecast':''}`;
+o.plugins.tooltip.filter=it=>!(it.dataset.label==='Forecast'&&it.dataIndex<aw2.length);
 const pr=all.length>40?0:2;
-skuChartObj=new Chart(ctx,{type:'line',data:{labels:all.map(wkFmt),datasets:[{label:'Actual',data:af,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:pr,pointBackgroundColor:c1,borderWidth:2},{label:'Forecast on test weeks',data:ff,borderColor:cv('--text3'),borderDash:[2,3],tension:.3,pointRadius:0,borderWidth:1.5,spanGaps:false},{label:'Forecast',data:fc2,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:2,pointBackgroundColor:c2,borderWidth:2}]},options:o});
+skuChartObj=new Chart(ctx,{type:'line',data:{labels:all.map(wkFmt),datasets:[{label:'Actual',data:af,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:pr,pointBackgroundColor:c1,borderWidth:2},{label:'Forecast (1 week before)',data:ff,borderColor:cv('--text3'),borderDash:[4,3],tension:.3,pointRadius:0,borderWidth:1.6},{label:'Forecast',data:fc2,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:2,pointBackgroundColor:c2,borderWidth:2}]},options:o});
 const note=lastIn?'':' · the forecast starts after the latest week, so it is not in this period';document.getElementById('skuRangeNote').textContent='Showing '+win.label+note}
 /* Plan vs actual per month for one SKU. Test months = the last 8 weeks (forecast made without them) next to the
    actual; then the months ahead (plan only). A week is counted in the month it starts (Monday). Units. */
