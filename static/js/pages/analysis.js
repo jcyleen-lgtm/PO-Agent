@@ -17,7 +17,7 @@ const fcDir=sku=>{const f=fcDataMap[sku];return f?(f.trend_direction||'stable'):
 function trendPerWeek(v,dir){if(v==null)return'<span class="text-dim">--</span>';const n=Number(v);const c=dir==='up'?'trend-up':dir==='down'?'trend-down':'trend-stable';const a=dir==='up'?'▲':dir==='down'?'▼':'▶';return`<span class="${c}" title="The forecast changes by ${(n>0?'+':'')+fx(n,1)} units each week">${a} ${(n>0?'+':'')}${fx(n,1)} <small>units/wk</small></span>`}
 const pct1=v=>v==null?null:(Math.round(Number(v)*10)/10).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
 /* One accuracy label: Lewis (1982) band + the % error on the 8 test weeks. */
-function accLabel(v,extra){if(v==null)return`<span class="badge badge-gray">${extra||'--'}</span>`;const b=lewisBand(v);return`<span class="badge ${b[1]}" title="How far the weekly forecast missed actual sales over the last 8 weeks">${b[0]} · ${pct1(v)}</span>`}
+function accLabel(v,extra,tip){if(v==null)return`<span class="badge badge-gray">${extra||'--'}</span>`;const b=lewisBand(v);return`<span class="badge ${b[1]}" title="${esc(tip||'How far the weekly forecast missed actual sales over the last 8 weeks')}">${b[0]} · ${pct1(v)}</span>`}
 function accBadge(v,extra){if(v==null)return`<span class="badge badge-gray">${extra||'--'}</span>`;return`<span class="badge ${v<25?'badge-green':v<50?'badge-yellow':'badge-red'}">${pct1(v)}</span>`}
 function renderWeeklyTable(data){closeSkuDetail();const pages=Math.max(1,Math.ceil(data.length/PAGE_SIZE));if(weeklyPage>=pages)weeklyPage=0;const s=weeklyPage*PAGE_SIZE,pg=data.slice(s,s+PAGE_SIZE);
 let h=`<table class="tbl-sticky"><thead><tr><th><div class="w-sku">SKU</div></th><th><div class="w-prod">Product</div></th><th class="r" title="Average weekly sales over the last 4 weeks">Sold/wk (4 wks)</th><th class="r" title="Average forecast per week, next 8 weeks">Forecast/wk</th><th title="How many units the forecast goes up or down each week">Trend per Week</th><th title="How far the weekly forecast missed actual sales over the last 8 weeks (forecast made without seeing them)">Accuracy (last 8 wks)</th><th>Last weeks</th><th></th></tr></thead><tbody>`;
@@ -28,16 +28,17 @@ function closeSkuDetail(){const box=document.getElementById('skuDetailBox');if(b
 async function loadSkuForecast(sku,row){try{document.querySelectorAll('#weeklyTableWrap tr.row-selected').forEach(t=>t.classList.remove('row-selected'));if(row)row.classList.add('row-selected');
 const r=await fetch(`/api/forecast/sku/${encodeURIComponent(sku)}`);const d=await r.json();lastSku=d;const box=document.getElementById('skuDetailBox');box.style.display='block';
 document.getElementById('skuDetailName').textContent=d.product_name;const ho=d.holdout||{};
-const accH=ho.wmape!=null?`${accLabel(ho.wmape)} <span class="text-dim">on the last 8 weeks</span>`:`<span class="text-dim">${ho.reason==='insufficient_history'?'not enough history to test':'not tested yet — Refresh forecast'}</span>`;
+const accTip=`Last 8 weeks: ${pct1(ho.wmape)} (WMAPE), forecast made without these weeks.${d.mape!=null?` Whole history: ${pct1(d.mape)} (MAPE, grey line), pushed up by weeks with very low sales.`:''}`;
+const accH=ho.wmape!=null?`${accLabel(ho.wmape,null,accTip)} <span class="text-dim">on the last 8 weeks</span>`:`<span class="text-dim">${ho.reason==='insufficient_history'?'not enough history to test':'not tested yet — Refresh forecast'}</span>`;
 document.getElementById('skuInfo').innerHTML=`${esc(d.sku)} · ${accH}`;
 if(document.getElementById('sdSub')&&sdMode==='forecast'){document.getElementById('sdTitle').textContent=d.product_name;document.getElementById('sdSub').innerHTML=`${esc(d.sku)} · ${accH}`}
-document.getElementById('skuMape').textContent=d.mape!=null?`Error of the grey line on history (MAPE, thesis metric): ${pct1(d.mape)} · average over ${d.training_weeks||'all past'} weeks; weeks with very low sales push this number up.`:'';
+document.getElementById('skuMape').textContent='';
 renderSkuChart();
 const fcq=d.forecast_data.quantities;const fc4=fcq.slice(0,4).reduce((a,b)=>a+b,0),fc8=fcq.slice(0,8).reduce((a,b)=>a+b,0),fc12=fcq.reduce((a,b)=>a+b,0),fcAvg=fcq.length?fc12/fcq.length:0;
 const cell=(l,v,c='',tip='')=>`<div${tip?` title="${esc(tip)}"`:''}><div class="m-l">${l}</div><div class="m-v ${c}">${v}</div></div>`;
 const tw=Number(d.trend)||0,dir=d.trend_direction;
-document.getElementById('skuFcKpis').innerHTML=cell('Next 4W',fmt(Math.round(fc4)))+cell('Next 8W',fmt(Math.round(fc8)))+cell(`Next ${fcq.length}W`,fmt(Math.round(fc12)))+cell('Avg / week',fmt(Math.round(fcAvg)))+cell('Trend per Week',`${tw>0?'+':''}${fx(tw,1)} <small>units/wk</small>`,dir==='up'?'trend-up':dir==='down'?'trend-down':'trend-stable',"Each week the forecast goes up or down by this many units. Stable when it is within ±1 unit/week.");
-renderSkuMonthly(d.sku);
+document.getElementById('skuFcKpis').innerHTML=`<div id="skuSold" class="sku-sold"></div>`+cell('Next 4W',fmt(Math.round(fc4)))+cell('Next 8W',fmt(Math.round(fc8)))+cell(`Next ${fcq.length}W`,fmt(Math.round(fc12)))+cell('Forecast / week',fmt(Math.round(fcAvg)),'','Average forecast per week, next weeks')+cell('Forecast trend',`${tw>0?'+':''}${fx(tw,1)} <small>units / week</small>`,dir==='up'?'trend-up':dir==='down'?'trend-down':'trend-stable',"Each week the forecast goes up or down by this many units. Stable when it is within ±1 unit/week.");
+document.getElementById('skuMonthly').innerHTML='';skuSoldCell();
 if(sdMode!=='forecast')box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){console.error(e)}}
 /* Chart period (revisi uji program): only changes which past weeks are drawn. The forecast (next 12 weeks) is
    always appended; nothing is recalculated. Presets count complete weeks back from the latest actual week. */
@@ -62,7 +63,11 @@ o.plugins.tooltip.callbacks.title=c=>`Week of ${wkFmt(all[c[0].dataIndex])}${c[0
 o.plugins.tooltip.filter=it=>!(it.dataset.label==='Forecast'&&it.dataIndex<aw2.length);
 const pr=all.length>40?0:2;
 skuChartObj=new Chart(ctx,{type:'line',data:{labels:all.map(wkFmt),datasets:[{label:'Actual',data:af,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:pr,pointBackgroundColor:c1,borderWidth:2},{label:'Forecast (1 week before)',data:ff,borderColor:cv('--text3'),borderDash:[4,3],tension:.3,pointRadius:0,borderWidth:1.6},{label:'Forecast',data:fc2,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:2,pointBackgroundColor:c2,borderWidth:2}]},options:o});
-const note=lastIn?'':' · the forecast starts after the latest week, so it is not in this period';document.getElementById('skuRangeNote').textContent='Showing '+win.label+note}
+const note=lastIn?'':' · the forecast starts after the latest week, so it is not in this period';document.getElementById('skuRangeNote').textContent='Showing '+win.label+note;skuSoldCell()}
+/* Sold in the chart period (revisi): follows the 4W / 8W / 12W / 6M / All / Custom pills. Actual sales only. */
+function skuSoldCell(){const el=document.getElementById('skuSold'),d=lastSku;if(!el||!d)return;const aw=d.actual_data.weeks,q=d.actual_data.quantities,win=skuWindow(aw);if(!win.idx.length){el.innerHTML='';return}
+const tot=win.idx.reduce((a,i)=>a+(q[i]||0),0),n=win.idx.length,lbl=+skuRange===4?'4W':+skuRange===8?'8W':+skuRange===12?'12W':+skuRange===26?'6M':skuRange==='custom'?'custom':'all';
+el.title=`Units sold in the ${fmt(n)} week${n>1?'s':''} shown on the chart`;el.innerHTML=`<div class="m-l">Sold (${lbl})</div><div class="m-v">${fmt(Math.round(tot))}</div><div class="m-s">${fmt(Math.round(tot/n))} / week</div>`}
 /* Plan vs actual per month for one SKU. Test months = the last 8 weeks (forecast made without them) next to the
    actual; then the months ahead (plan only). A week is counted in the month it starts (Monday). Units. */
 function wkSpan(ws){if(!ws||!ws.length)return'';const a=new Date(ws[0]+'T00:00:00'),b=new Date(ws[ws.length-1]+'T00:00:00');b.setDate(b.getDate()+6);
