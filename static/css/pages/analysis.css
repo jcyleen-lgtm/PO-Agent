@@ -159,3 +159,15 @@ td small,.m-v small{font-size:max(12px,.72em);font-weight:400;color:var(--text3)
 #skuFcKpis .sku-sold{background:color-mix(in srgb,var(--chart-1) 12%,transparent);border-radius:8px}
 #skuFcKpis .m-s{font-size:12.5px;color:var(--text3);margin-top:2px}
 #skuFcKpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+/* Stock panel: sales per calendar month with 1M-12M pills */
+.sd-months{border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;margin:12px 0}
+.sdm-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.sdm-t{width:100%;border-collapse:collapse;font-size:14px}
+.sdm-t th{font-weight:500;color:var(--text3);font-size:12.5px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+.sdm-t td{padding:8px;border-bottom:1px solid var(--border)}
+.sdm-t .r{text-align:right}
+.sdm-t tr.sdm-run td{background:var(--surface2)}
+.sdm-t tfoot td{font-weight:600;border-bottom:none;border-top:1.5px solid var(--text3)}
+#skuFcKpis .m-v{white-space:nowrap}
+#skuFcKpis .m-v small{font-size:.58em;white-space:nowrap}

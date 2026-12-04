@@ -272,7 +272,20 @@ async def product_history(sku: str, weeks: int = 52):
         sales = sales_repo.weekly_for_sku(conn, sku, (mx - timedelta(weeks=weeks)) if mx else date(1900, 1, 1))
         snaps = stock_repo.history_for_sku(conn, sku)
         pos = po_repo.lines_for_sku(conn, sku)
-    return {"sku": sku, "product_name": name,
+        # Calendar months for the stock panel's sales table (revisi): last 12 months, empty months as 0; the month
+        # of the latest sale is flagged partial unless the data reaches its last day.
+        monthly = []
+        if mx:
+            first = date(mx.year - 1, mx.month, 1)
+            got = {m: (q, a) for m, q, a in sales_repo.monthly_for_sku(conn, sku, first)}
+            m = first
+            while m <= mx:
+                q, a = got.get(m, (0, 0))
+                nxt = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+                monthly.append({"month": str(m), "qty": int(q or 0), "revenue": float(a or 0),
+                                "partial": m.year == mx.year and m.month == mx.month and (nxt - timedelta(days=1)) > mx})
+                m = nxt
+    return {"sku": sku, "product_name": name, "data_until": str(mx) if mx else None, "monthly_sales": monthly,
             "weekly_sales": [{"week": str(w), "qty": int(q or 0), "revenue": float(a or 0)} for w, q, a in sales],
             "stock_snapshots": [{"date": str(d), "qty": int(q)} for d, q in snaps],
             "stock_movement_available": len(snaps) >= 2,

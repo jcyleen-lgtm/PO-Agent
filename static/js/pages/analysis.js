@@ -62,12 +62,13 @@ o.scales.x.ticks={...o.scales.x.ticks,maxRotation:0,autoSkip:true,maxTicksLimit:
 o.plugins.tooltip.callbacks.title=c=>`Week of ${wkFmt(all[c[0].dataIndex])}${c[0].dataIndex>=aw2.length?' · forecast':''}`;
 o.plugins.tooltip.filter=it=>!(it.dataset.label==='Forecast'&&it.dataIndex<aw2.length);
 const pr=all.length>40?0:2;
-skuChartObj=new Chart(ctx,{type:'line',data:{labels:all.map(wkFmt),datasets:[{label:'Actual',data:af,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:pr,pointBackgroundColor:c1,borderWidth:2},{label:'Forecast (1 week before)',data:ff,borderColor:cv('--text3'),borderDash:[4,3],tension:.3,pointRadius:0,borderWidth:1.6},{label:'Forecast',data:fc2,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:2,pointBackgroundColor:c2,borderWidth:2}]},options:o});
+skuChartObj=new Chart(ctx,{type:'line',data:{labels:all.map(wkFmt),datasets:[{label:'Actual',data:af,borderColor:c1,backgroundColor:areaFill(ctx,c1),fill:true,tension:.3,pointRadius:pr,pointBackgroundColor:c1,borderWidth:2},{label:'Past forecast',data:ff,borderColor:cv('--text3'),borderDash:[4,3],tension:.3,pointRadius:0,borderWidth:1.6},{label:'Forecast',data:fc2,borderColor:c2,fill:false,borderDash:[6,4],tension:.3,pointRadius:2,pointBackgroundColor:c2,borderWidth:2}]},options:o});
 const note=lastIn?'':' · the forecast starts after the latest week, so it is not in this period';document.getElementById('skuRangeNote').textContent='Showing '+win.label+note;skuSoldCell()}
 /* Sold in the chart period (revisi): follows the 4W / 8W / 12W / 6M / All / Custom pills. Actual sales only. */
 function skuSoldCell(){const el=document.getElementById('skuSold'),d=lastSku;if(!el||!d)return;const aw=d.actual_data.weeks,q=d.actual_data.quantities,win=skuWindow(aw);if(!win.idx.length){el.innerHTML='';return}
 const tot=win.idx.reduce((a,i)=>a+(q[i]||0),0),n=win.idx.length,lbl=+skuRange===4?'4W':+skuRange===8?'8W':+skuRange===12?'12W':+skuRange===26?'6M':skuRange==='custom'?'custom':'all';
-el.title=`Units sold in the ${fmt(n)} week${n>1?'s':''} shown on the chart`;el.innerHTML=`<div class="m-l">Sold (${lbl})</div><div class="m-v">${fmt(Math.round(tot))}</div><div class="m-s">${fmt(Math.round(tot/n))} / week</div>`}
+el.title=`Units sold in the ${fmt(n)} week${n>1?'s':''} shown on the chart`;const w0=new Date(String(aw[win.idx[0]]).slice(0,10)+'T00:00:00'),w1=new Date(new Date(String(aw[win.idx[n-1]]).slice(0,10)+'T00:00:00').getTime()+6*864e5),dd=x=>`${x.getDate()} ${MON_S[x.getMonth()]}${w0.getFullYear()!==w1.getFullYear()?' '+x.getFullYear():''}`;
+el.innerHTML=`<div class="m-l">Sold (${lbl})</div><div class="m-v">${fmt(Math.round(tot))}</div><div class="m-s">${dd(w0)} – ${dd(w1)}<br>${fmt(Math.round(tot/n))} / week</div>`}
 /* Plan vs actual per month for one SKU. Test months = the last 8 weeks (forecast made without them) next to the
    actual; then the months ahead (plan only). A week is counted in the month it starts (Monday). Units. */
 function wkSpan(ws){if(!ws||!ws.length)return'';const a=new Date(ws[0]+'T00:00:00'),b=new Date(ws[ws.length-1]+'T00:00:00');b.setDate(b.getDate()+6);
@@ -182,6 +183,21 @@ if(p.reco_qty>0&&S.arr){let gap=0,lost=0;for(let i=1;i<S.arr;i++){const w=pr[i-1
 if(p.reco_qty>0)return box('pj-warn','',`Ordered today, the order arrives after the ${p.lead_time_weeks}-week delivery time, beyond the 12-week forecast.`);
 if(out>0)return box('pj-warn','',`No order needed yet. At the forecast pace stock runs out about <b>${wd(out)}</b>${p.order_by?`; order by <b>${dfmt(p.order_by)}</b>`:''}.`);
 return box('pj-ok','',`No order needed. Stock and open PO last beyond the next ${n} weeks.`)}
+/* Sales per calendar month in the stock panel (revisi): pills choose how many complete months; the month that
+   is still running is shown on top as "so far" and is not counted in the total. */
+let sdMonthsN=2,sdMonthsData=null;
+function sdMonthsBox(d){sdMonthsData=d;return`<div class="sd-months"><div class="sdm-h"><span class="sd-h">Sales per month</span><div class="pill-bar" id="sdmPills">${[1,2,3,6,12].map(n=>`<button class="pill${n===sdMonthsN?' active':''}" onclick="sdSetMonths(${n})">${n}M</button>`).join('')}</div></div><div id="sdmTable">${sdMonthsTable()}</div></div>`}
+function sdSetMonths(n){sdMonthsN=n;document.querySelectorAll('#sdmPills .pill').forEach(b=>b.classList.toggle('active',b.textContent===n+'M'));const t=document.getElementById('sdmTable');if(t)t.innerHTML=sdMonthsTable()}
+function sdMonthsTable(){const d=sdMonthsData,ms=(d&&d.monthly_sales)||[];if(!ms.length)return'<div class="sd-none">No sales data.</div>';
+const ml=m=>{const x=new Date(m.month+'T00:00:00');return`${MON_S[x.getMonth()]} ${x.getFullYear()}`};
+const run=ms[ms.length-1].partial?ms[ms.length-1]:null,full=ms.filter(m=>!m.partial),sel=full.slice(-sdMonthsN).reverse();
+const tq=sel.reduce((a,m)=>a+m.qty,0),tr=sel.reduce((a,m)=>a+m.revenue,0);
+const row=(l,m,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="r t-strong">${fmt(m.qty)}</td><td class="r">${fmtRpS(m.revenue)}</td></tr>`;
+let h=`<table class="sdm-t"><thead><tr><th>Month</th><th class="r">Units sold</th><th class="r">Revenue</th></tr></thead><tbody>`;
+if(run)h+=row(`${ml(run)} <span class="text-dim">so far, until ${dfmt(d.data_until)}</span>`,run,'sdm-run');
+sel.forEach(m=>h+=row(ml(m),m));
+h+=`</tbody><tfoot><tr><td>Total ${sel.length} month${sel.length>1?'s':''}${sel.length>1?` <span class="text-dim">· avg ${fmt(Math.round(tq/sel.length))} / month</span>`:''}</td><td class="r">${fmt(tq)}</td><td class="r">${fmtRpS(tr)}</td></tr></tfoot></table>`;
+return h}
 /* Timeline strip (revisi): the same weekly simulation as a single coloured strip. Each segment = weeks in stock
    or out of stock; under it the date it starts. "Now" shows the stock on hand. Display only. */
 function pjCard(p){const S=rpProjSeries(p);if(!S)return'';const pr=p.projection,wd=i=>pr[i-1]&&pr[i-1].week_start?dfmt(pr[i-1].week_start).replace(/ \d{4}$/,''):`week ${i}`;
@@ -249,7 +265,7 @@ if(p){const runs=p.stockout_week?`runs out ≈ ${dfmt(p.stockout_date)} (week ${
  a+=sdCard('If ordered today, arrives',p.reco_qty>0?(arrW?'≈ '+dfmt(arrW):`after ${p.lead_time_weeks} weeks`):'--',`${p.lead_time_weeks}-week lead time`)}
 else{a+=sdCard('Lasts',cov,days?days+' at the last-4-weeks sales pace':'');a+=sdCard('Order','--',fc?'no plan available':'not forecasted: decide manually');a+=sdCard('If ordered today, arrives','--','')}
 let h=`<div class="sd-ans">${a}</div>`;
-if(p){h+=pjCard(p);
+if(p){h+=pjCard(p);}h+=sdMonthsBox(d);if(p){
  h+=`<details class="sd-how"><summary>How the order quantity is calculated</summary><div class="sd-how-b"><div class="sd-calc">${sdCard('Lead-time demand',R(p.lt_demand),`forecast for ${p.lead_time_weeks} wks`)}${sdCard('Safety stock',R(p.safety_stock),'10% × lead-time demand')}${sdCard('Reorder point',R(p.rop),'lead-time demand + SS')}${sdCard(`Stock + PO ≤ ${p.lead_time_weeks} wks`,R(p.inventory_position),`PO with ETA: ${R(p.confirmed_incoming)}`)}</div>
  <div class="section-meta sd-formula">Order = lead-time demand + safety stock − (stock + PO arriving within ${p.lead_time_weeks} wks) = ${R(p.lt_demand)} + ${R(p.safety_stock)} − ${R(p.inventory_position)} = <b>${fmt(p.reco_qty)} units</b>${p.reco_qty===0?' (never below 0)':''}.</div>
  <button class="link-btn" onclick="goForecast('${sdq(sku)}')">See this product's forecast and accuracy in Demand Plan →</button></div></details>`}
