@@ -27,10 +27,10 @@
 .fc-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px;flex-wrap:wrap}
 .fc-main{display:flex;gap:16px;align-items:flex-start;flex:1;min-width:280px}
 .fc-main .icon-tile{flex:none;width:44px;height:44px;border-radius:999px}
-.fc-title{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.fc-detail{font-size:14px;color:var(--text);margin-top:4px}
+.fc-title{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fc-detail{font-size:16px;color:var(--text);margin-top:6px;line-height:1.45}
 .fc-help{font-size:12.5px;color:var(--text3);margin-top:6px;line-height:1.45;max-width:760px}
-.fc-pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface2);color:var(--text3)}
+.fc-pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface2);color:var(--text3)}
 .fc-pill.fc-ok{background:var(--green-bg,#e6f6ee);color:var(--green)}
 .fc-pill.fc-warn{background:var(--amber-bg,#fff4e0);color:var(--amber)}
 .fc-pill.fc-run{background:var(--blue-bg,#e8f0ff);color:var(--blue)}

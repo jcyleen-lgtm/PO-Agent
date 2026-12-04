@@ -1,6 +1,6 @@
-/* Account settings, theme (light / dark / system), greeting and default period (localStorage). */
+/* Account settings, theme (light / dark / system) and greeting (localStorage). Sales analysis always opens on the last 4 weeks. */
 const SKEY='po-settings-v4';
-const DEFAULTS={name:'',photo:'',theme:'light',period:'l4w'};
+const DEFAULTS={name:'',photo:'',theme:'light',};
 function getSettings(){try{return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){return Object.assign({},DEFAULTS)}}
 function saveSettings(s){try{localStorage.setItem(SKEY,JSON.stringify(s));return true}catch(e){return false}}
 function resolveTheme(t){return t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}
@@ -19,11 +19,10 @@ function renderGreeting(){const s=getSettings();const g=greetingWord();document.
 setInterval(renderGreeting,60000);
 function markSeg(id,v){document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('active',b.dataset.v===v))}
 function setActivePill(p){document.querySelectorAll('.pill').forEach(x=>x.classList.toggle('active',x.dataset.p===p))}
-function applySettings(){const s=getSettings();currentPreset=s.period||'l4w';setActivePill(currentPreset);renderGreeting()}
+function applySettings(){const s=getSettings();currentPreset='l4w';setActivePill(currentPreset);renderGreeting()}
 let draft=null,lastFocus=null;
-function openSettings(){draft=getSettings();lastFocus=document.activeElement;document.getElementById('setName').value=draft.name;markSeg('setTheme',draft.theme);markSeg('setPeriod',draft.period);previewSettings();document.getElementById('settingsModal').hidden=false;setTimeout(()=>document.getElementById('setName').focus(),50)}
+function openSettings(){draft=getSettings();lastFocus=document.activeElement;document.getElementById('setName').value=draft.name;markSeg('setTheme',draft.theme);previewSettings();document.getElementById('settingsModal').hidden=false;setTimeout(()=>document.getElementById('setName').focus(),50)}
 function previewSettings(){const n=document.getElementById('setName').value.trim(),ph=draft?draft.photo:'';paintAvatar(document.getElementById('setAvatar'),n,ph);document.getElementById('setPreviewName').textContent=n||'Your name';document.getElementById('setPhotoRemove').hidden=!ph}
 function closeSettings(){const m=document.getElementById('settingsModal');if(m.hidden)return;m.hidden=true;setTheme(getSettings().theme);if(lastFocus&&lastFocus.focus)lastFocus.focus()}
-function saveSettingsForm(){const prev=getSettings();const s=Object.assign({},draft,{name:document.getElementById('setName').value.trim()});if(!saveSettings(s)){toast('Could not save: browser storage is full or blocked.','error');return}closeSettings();renderGreeting();if(s.period!==prev.period){currentPreset=s.period;setActivePill(s.period);document.getElementById('dateStart').value='';document.getElementById('dateEnd').value='';if(salesLoaded)loadSales()}toast('Settings saved','success')}
+function saveSettingsForm(){const s=Object.assign({},draft,{name:document.getElementById('setName').value.trim()});if(!saveSettings(s)){toast('Could not save: browser storage is full or blocked.','error');return}closeSettings();renderGreeting();toast('Settings saved','success')}
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{draft.theme=b.dataset.v;markSeg('setTheme',draft.theme);setTheme(draft.theme)}));
-document.querySelectorAll('#setPeriod button').forEach(b=>b.addEventListener('click',()=>{draft.period=b.dataset.v;markSeg('setPeriod',draft.period)}));
