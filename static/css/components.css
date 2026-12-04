@@ -317,3 +317,4 @@ span.pill{display:inline-flex;align-items:center;gap:6px;padding:0;border-radius
 .sel-bar,.sel-bar .sb-v,.sel-bar .sb-note{color:var(--wash-ink)}
 .sel-bar .btn-brand{background:var(--wash-button-hover);color:var(--wash-ink);border:none}
 .sel-bar .btn-ghost{border-color:var(--wash-border);color:var(--wash-ink)}
+.ob-cov{color:var(--green)}
