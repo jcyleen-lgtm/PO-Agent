@@ -255,7 +255,6 @@ WARNING_TYPES = {
     "out_of_stock_demand": "Out of stock with demand",
     "dropped_out_of_stock": "Best seller dropped from forecast, out of stock",
     "forecast_zero": "Forecast drops to 0 while still selling",
-    "forecast_check": "Check forecast before ordering",
     "po_attention": "Open PO late or without ETA",
     "dropped_with_stock": "Best seller stopped selling, stock available",
 }
@@ -273,8 +272,6 @@ def _w(type_, level, text):
     return {"type": type_, "label": WARNING_TYPES[type_], "level": level, "text": text}
 
 
-FORECAST_CHECK_WMAPE = 50     # test error % above which the warning text mentions it (Lewis: >50% inaccurate)
-FORECAST_CHECK_RATIO = 1.5    # forecast avg/week vs average of the last 4 weeks
 
 
 def _num(v, d=1):
@@ -348,22 +345,6 @@ def sku_warnings(row, cfg, forecast_qty=None, po_lines=None, excluded=None):
         out.append(_w("forecast_zero", "medium",
                       f"Recommendation is 0 because the forecast reaches 0 in week {wk}, "
                       f"yet it still sells {_num(row.get('avg_l4w'))}/week. Check before skipping."))
-    # Display-only sanity check: the order still comes from the forecast, the user is asked to check it when the
-    # forecast runs far above recent sales (e.g. after a short spike). A large test error is added as context only:
-    # on its own it would flag most SKUs (lumpy weekly sales), so it does not trigger the warning.
-    l4w = row.get("avg_l4w") or 0
-    hw = row.get("holdout_wmape")
-    unreliable = hw is not None and hw > FORECAST_CHECK_WMAPE
-    above = l4w > 0 and fc > FORECAST_CHECK_RATIO * l4w
-    if reco > 0 and above:
-        parts = []
-        if above:
-            parts.append(f"forecast {_num(fc)}/week is {_num(fc / l4w)}× recent sales ({_num(l4w)}/week)")
-        if unreliable:
-            parts.append(f"it missed the last 8 weeks by {_num(hw)}%")
-        txt = "; ".join(parts)
-        out.append(_w("forecast_check", "medium",
-                      txt[0].upper() + txt[1:] + f". Check before ordering {_num(reco)} units."))
     late = [l for l in (po_lines or []) if l.get("overdue")]
     no_eta = row.get("unconfirmed_incoming") or 0
     if late or no_eta:
