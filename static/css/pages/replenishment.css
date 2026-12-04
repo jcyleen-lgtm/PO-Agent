@@ -101,3 +101,6 @@ tr.row-nofc td{background:var(--surface2)}
 #rpTableWrap .p-name{min-width:0;max-width:300px}
 #rpTableWrap .p-sku{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 #rpTableWrap .ro-table th,#rpTableWrap .ro-table td{padding-left:10px;padding-right:10px}
+
+/* Middle columns centred (Stock, Demand / week, Coverage, Order by, Status); Product left, Units to order right */
+#rpTableWrap .ro-table th:nth-child(n+3):nth-child(-n+7),#rpTableWrap .ro-table td:nth-child(n+3):nth-child(-n+7){text-align:center}

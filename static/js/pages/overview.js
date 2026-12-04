@@ -119,17 +119,17 @@ function renderOvKpis() {
   };
   el.innerHTML = [
     { k: 'total', tone: 'navy', l: 'Best-seller SKUs', v: fmt(h.total),
-      s: sc ? `forecasted, of ${fmt(sc.skus)} best sellers (${fx(sc.revenue_pct,1)}% of revenue)${sc.skus > h.total ? ` · ${fmt(sc.skus - h.total)} not forecasted, see Needs Attention` : ''}` : 'Pareto 80% of import revenue',
-      d: 'SKUs that together make up 80% of import revenue (Pareto). Only these are forecasted.', go: "openReplBucket('all')", t: 'Open all best-seller SKUs in Replenishment' },
+      s: sc ? `forecasted, of ${fmt(sc.skus)} best sellers` : 'Pareto 80% of import revenue',
+      d: sc ? `${fmt(sc.skus)} SKUs together make up ${fx(sc.revenue_pct,1)}% of import revenue (Pareto 80%). ${fmt(h.total)} of them have a forecast${sc.skus > h.total ? `; ${fmt(sc.skus - h.total)} were not forecasted (see Needs Attention)` : ''}.` : 'SKUs that together make up 80% of import revenue (Pareto). Only these are forecasted.', go: "openReplBucket('all')", t: 'Open all best-seller SKUs in Replenishment' },
     { k: 'order', tone: 'red', l: 'Order Now', v: `${fmt(order.length)} <small>SKUs</small>`,
-      s: order.length ? `${fmt(m.length)} to order · ${fmt(units)} units${cost ? ` · ≈ ${fmtRpS(cost)}` : ''}${order.length > m.length ? `<br>${fmt(order.length - m.length)} covered by open PO` : ''}${sysN ? `${order.length > m.length ? ' · ' : '<br>'}+${fmt(sysN)} more recommended (Monitor)` : ''}` : 'Nothing to order',
-      d: 'Understocked SKUs (coverage ≤ 8 weeks). The recommended quantity is in Replenishment.', go: "openReplBucket('order')", t: 'Open the order list in Replenishment' },
+      s: order.length ? `${fmt(units)} units${cost ? ` · ≈ ${fmtRpS(cost)}` : ''}` : 'Nothing to order',
+      d: `Understocked SKUs (coverage ≤ 8 weeks). ${fmt(m.length)} have a quantity to order${order.length > m.length ? `, ${fmt(order.length - m.length)} are already covered by open PO` : ''}.${sysN ? ` ${fmt(sysN)} more SKUs in Monitor also have a recommended quantity.` : ''} The quantities are in Replenishment.`, go: "openReplBucket('order')", t: 'Open the order list in Replenishment' },
     { k: 'value', tone: 'navy', l: 'Inventory Value', v: withCost.length ? fmtRpS(val) : '--',
-      s: `${covMed != null ? `median coverage ${fx(covMed,1)} wks` : 'coverage not available'}${withCost.length < rows.length ? ` · ${fmt(rows.length - withCost.length)} SKUs without cost` : ''}`,
-      d: 'Stock on hand × unit cost, best-seller SKUs. Coverage = (stock + open PO) ÷ average weekly sales of the last 4 weeks.' },
+      s: `${covMed != null ? `median coverage ${fx(covMed,1)} wks` : 'coverage not available'}`,
+      d: `Stock on hand × unit cost, best-seller SKUs${withCost.length < rows.length ? ` (${fmt(rows.length - withCost.length)} SKUs have no cost and are not counted)` : ''}. Coverage = (stock + open PO) ÷ average weekly sales of the last 4 weeks.` },
     { k: 'acc', tone: 'blue', l: 'Forecast Error', v: acc && acc.all != null ? pct1(acc.all) : '--',
-      s: acc && acc.all != null ? `all products, last ${acc.weeks} weeks · typical product ${pct1(acc.perSku)}` : 'Run Refresh forecast',
-      d: 'How far the forecast missed the last 8 weeks, made without seeing them. All products = error of the weekly total. Typical product = the middle value per product.',
+      s: acc && acc.all != null ? `last ${acc.weeks} weeks, all products` : 'Run Refresh forecast',
+      d: `How far the forecast missed the last 8 weeks, made without seeing them. All products = error of the weekly total${acc && acc.perSku != null ? `; a typical single product misses by ${pct1(acc.perSku)}` : ''}.`,
       go: "switchTab('analysis');setSub('forecast')", t: 'Open the demand plan' },
   ].map(card).join('');
 }
@@ -415,7 +415,7 @@ function renderOvAttention() {
   /* Each column's rows share its full height, so the three columns start and end on the same line. */
   box.innerHTML = `<div class="at-grid">
     <div class="at-col"><div class="at-h">By urgency</div><ul class="at-list at-lvl" style="--n:${n(levels)}">${levels}</ul></div>
-    <div class="at-col"><div class="at-h">By type</div><ul class="at-list at-types" style="--n:${n(types)}">${types}</ul></div>
+    <div class="at-col"><div class="at-h">By problem</div><ul class="at-list at-types" style="--n:${n(types)}">${types}</ul></div>
     <div class="at-col"><div class="at-h">Most urgent</div><ul class="at-list at-top" style="--n:${n(top)}">${top}</ul></div></div>` + noteH;
 }
 function openReplWarnings(type, level) { replTab = 'all'; replStatus = ''; replSysOnly = false; switchTab('replenishment'); replWarnType = type || null; replWarnLevel = level || null; toggleWarnOnly(true) }

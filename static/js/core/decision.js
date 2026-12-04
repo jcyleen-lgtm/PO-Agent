@@ -166,10 +166,13 @@ const inOrder = r => (r.mandatory || r.sel) && (r.qty || 0) > 0;
 const WARN_LEVEL = { critical: ['Critical', 'w-crit'], high: ['High', 'w-high'], medium: ['Medium', 'w-med'], low: ['Info', 'w-low'] };
 const hasWarn = r => !!(r.warnings && r.warnings.length);
 function warnRows(d) { d = d || replData; if (!d) return []; return [...(d.results || []).filter(hasWarn), ...(d.excluded || [])].filter(hasWarn) }
-function warnTag(r) {
+/* skip: a warning type already shown elsewhere in the row (Replenishment shows order-by passed in its own column). */
+function warnTag(r, skip) {
   if (!hasWarn(r)) return '';
-  const w = r.warnings[0], lv = WARN_LEVEL[w.level], more = r.warnings.length > 1 ? ` +${r.warnings.length - 1}` : '';
-  return ` <span class="tag tag-${lv[1]}" title="${esc(r.warnings.map(x => WARN_LEVEL[x.level][0] + ': ' + x.text).join('\n\n'))}">⚠ ${esc(w.label)}${more}</span>`;
+  const ws = skip ? r.warnings.filter(x => x.type !== skip) : r.warnings;
+  if (!ws.length) return '';
+  const w = ws[0], lv = WARN_LEVEL[w.level], more = ws.length > 1 ? ` +${ws.length - 1}` : '';
+  return ` <span class="tag tag-${lv[1]}" title="${esc(ws.map(x => WARN_LEVEL[x.level][0] + ': ' + x.text).join('\n\n'))}">⚠ ${esc(w.label)}${more}</span>`;
 }
 function warnBox(r) {
   if (!hasWarn(r)) return '';
