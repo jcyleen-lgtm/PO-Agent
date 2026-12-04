@@ -172,3 +172,8 @@ td small,.m-v small{font-size:max(12px,.72em);font-weight:400;color:var(--text3)
 #skuFcKpis .m-v{white-space:nowrap}
 #skuFcKpis .m-v small{font-size:.58em;white-space:nowrap}
 #skuFcKpis .m-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Centred value columns (revisi): Stock & Coverage = Status … Movement; Forecast per Product = Sold/wk … Last weeks */
+#invTableWrap table th:nth-child(n+3),#invTableWrap table td:nth-child(n+3){text-align:center!important}
+#invTableWrap table td:nth-child(n+3) *{text-align:center!important}
+#weeklyTableWrap table th:nth-child(n+3):nth-child(-n+7),#weeklyTableWrap table td:nth-child(n+3):nth-child(-n+7){text-align:center!important}
+#weeklyTableWrap table td:nth-child(n+3):nth-child(-n+7) *{text-align:center!important}
