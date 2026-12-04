@@ -171,3 +171,4 @@ td small,.m-v small{font-size:max(12px,.72em);font-weight:400;color:var(--text3)
 .sdm-t tfoot td{font-weight:600;border-bottom:none;border-top:1.5px solid var(--text3)}
 #skuFcKpis .m-v{white-space:nowrap}
 #skuFcKpis .m-v small{font-size:.58em;white-space:nowrap}
+#skuFcKpis .m-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
